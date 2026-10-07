@@ -3,6 +3,15 @@ require "test_helper"
 class UrlMetadataTest < ActiveSupport::TestCase
   BASE_URI = URI.parse("https://example.com/article")
 
+  def with_resolved_addresses(addresses)
+    Resolv.singleton_class.alias_method :__original_getaddresses, :getaddresses
+    Resolv.define_singleton_method(:getaddresses) { |_host| addresses }
+    yield
+  ensure
+    Resolv.singleton_class.alias_method :getaddresses, :__original_getaddresses
+    Resolv.singleton_class.remove_method :__original_getaddresses
+  end
+
   test "parse extracts og tags first" do
     html = <<~HTML
       <html><head>
@@ -44,7 +53,22 @@ class UrlMetadataTest < ActiveSupport::TestCase
   end
 
   test "blocked_host? refuses private, loopback and link-local addresses" do
-    %w[127.0.0.1 10.1.2.3 192.168.1.1 172.16.0.1 169.254.1.1 ::1].each do |ip|
+    %w[
+      0.0.0.1
+      10.1.2.3
+      100.64.0.1
+      127.0.0.1
+      169.254.1.1
+      172.16.0.1
+      192.168.1.1
+      198.18.0.1
+      224.0.0.1
+      ::1
+      ::ffff:127.0.0.1
+      fc00::1
+      fe80::1
+      ff00::1
+    ].each do |ip|
       assert UrlMetadata.blocked_host?(ip), "expected #{ip} to be blocked"
     end
   end
@@ -60,6 +84,20 @@ class UrlMetadataTest < ActiveSupport::TestCase
 
   test "blocked_host? allows public addresses" do
     assert_not UrlMetadata.blocked_host?("1.1.1.1")
+    assert_equal "2606:4700:4700::1111", UrlMetadata.resolve_public_address("2606:4700:4700::1111")
+  end
+
+  test "resolver rejects mixed public and private DNS answers" do
+    with_resolved_addresses([ "93.184.216.34", "127.0.0.1" ]) do
+      assert_nil UrlMetadata.resolve_public_address("attacker.example")
+      assert UrlMetadata.blocked_host?("attacker.example")
+    end
+  end
+
+  test "resolver returns the validated address used by the connection" do
+    with_resolved_addresses([ "93.184.216.34" ]) do
+      assert_equal "93.184.216.34", UrlMetadata.resolve_public_address("example.com")
+    end
   end
 
   test "fetch refuses urls with blocked hosts without any http call" do

@@ -17,6 +17,31 @@ class UrlMetadata
   MAX_BODY_BYTES = 512 * 1024
   OPEN_TIMEOUT = 5
   READ_TIMEOUT = 5
+  BLOCKED_NETWORKS = %w[
+    0.0.0.0/8
+    10.0.0.0/8
+    100.64.0.0/10
+    127.0.0.0/8
+    169.254.0.0/16
+    172.16.0.0/12
+    192.0.0.0/24
+    192.0.2.0/24
+    192.168.0.0/16
+    198.18.0.0/15
+    198.51.100.0/24
+    203.0.113.0/24
+    224.0.0.0/4
+    240.0.0.0/4
+    ::/128
+    ::1/128
+    ::ffff:0:0/96
+    64:ff9b::/96
+    100::/64
+    2001:db8::/32
+    fc00::/7
+    fe80::/10
+    ff00::/8
+  ].map { |network| IPAddr.new(network) }.freeze
 
   class << self
     # Returns a Result, or nil when the URL can't or shouldn't be summarized
@@ -40,14 +65,21 @@ class UrlMetadata
       )
     end
 
-    def blocked_host?(host)
-      return true if host.blank?
+    def resolve_public_address(host)
+      return if host.blank?
 
-      addresses = ip_literal?(host) ? [ IPAddr.new(host) ] : Resolv.getaddresses(host).map { |ip| IPAddr.new(ip) }
-      addresses.empty? || addresses.any? { |ip| ip.private? || ip.loopback? || ip.link_local? }
+      normalized_host = host.delete_prefix("[").delete_suffix("]")
+      addresses = ip_literal?(normalized_host) ? [ IPAddr.new(normalized_host) ] :
+        Resolv.getaddresses(normalized_host).map { |ip| IPAddr.new(ip) }
+
+      return if addresses.empty? || addresses.any? { |address| blocked_address?(address) }
+
+      addresses.first.to_s
     rescue IPAddr::InvalidAddressError, Resolv::ResolvError
-      true
+      nil
     end
+
+    def blocked_host?(host) = resolve_public_address(host).nil?
 
     private
       def get_following_redirects(url)
@@ -55,9 +87,10 @@ class UrlMetadata
 
         (MAX_REDIRECTS + 1).times do
           return nil unless uri.is_a?(URI::HTTP)
-          return nil if blocked_host?(uri.host)
+          address = resolve_public_address(uri.host)
+          return nil unless address
 
-          response = perform_get(uri)
+          response = perform_get(uri, address)
 
           if response.is_a?(Net::HTTPRedirection)
             location = response["Location"]
@@ -75,11 +108,14 @@ class UrlMetadata
         nil
       end
 
-      def perform_get(uri)
-        Net::HTTP.start(uri.host, uri.port,
-                        use_ssl: uri.scheme == "https",
-                        open_timeout: OPEN_TIMEOUT,
-                        read_timeout: READ_TIMEOUT) do |http|
+      def perform_get(uri, address)
+        http = Net::HTTP.new(uri.host, uri.port)
+        http.ipaddr = address
+        http.use_ssl = uri.scheme == "https"
+        http.open_timeout = OPEN_TIMEOUT
+        http.read_timeout = READ_TIMEOUT
+
+        http.start do
           request = Net::HTTP::Get.new(uri.request_uri)
           request["User-Agent"] = "BookmarksBot/1.0 (+metadata fetch)"
           request["Accept"] = "text/html"
@@ -111,13 +147,17 @@ class UrlMetadata
         nil
       end
 
+      def blocked_address?(address)
+        BLOCKED_NETWORKS.any? { |network| network.include?(address) }
+      end
+
       def text_of(value)
         text = value.to_s.strip
         text.presence
       end
 
       def ip_literal?(host)
-        IPAddr.new(host.delete_prefix("[").delete_suffix("]"))
+        IPAddr.new(host)
         true
       rescue IPAddr::InvalidAddressError
         false

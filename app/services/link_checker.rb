@@ -17,16 +17,17 @@ class LinkChecker
     def check(url)
       uri = URI.parse(url)
       return broken unless uri.is_a?(URI::HTTP)
-      return broken if UrlMetadata.blocked_host?(uri.host)
+      address = UrlMetadata.resolve_public_address(uri.host)
+      return broken unless address
 
       head = begin
-        classify(request(uri, Net::HTTP::Head))
+        classify(request(uri, Net::HTTP::Head, address))
       rescue *NETWORK_ERRORS
         nil
       end
       return head if head&.ok?
 
-      classify(request(uri, Net::HTTP::Get))
+      classify(request(uri, Net::HTTP::Get, address))
     rescue URI::InvalidURIError, *NETWORK_ERRORS
       broken
     end
@@ -42,11 +43,14 @@ class LinkChecker
         Result.new(status: alive ? "ok" : "broken", code: code)
       end
 
-      def request(uri, verb)
-        Net::HTTP.start(uri.host, uri.port,
-                        use_ssl: uri.scheme == "https",
-                        open_timeout: UrlMetadata::OPEN_TIMEOUT,
-                        read_timeout: UrlMetadata::READ_TIMEOUT) do |http|
+      def request(uri, verb, address)
+        http = Net::HTTP.new(uri.host, uri.port)
+        http.ipaddr = address
+        http.use_ssl = uri.scheme == "https"
+        http.open_timeout = UrlMetadata::OPEN_TIMEOUT
+        http.read_timeout = UrlMetadata::READ_TIMEOUT
+
+        http.start do
           request = verb.new(uri.request_uri)
           request["User-Agent"] = "BookmarksBot/1.0 (+link check)"
           http.request(request)

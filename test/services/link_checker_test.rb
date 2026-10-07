@@ -4,7 +4,7 @@ class LinkCheckerTest < ActiveSupport::TestCase
   # Replaces the private HTTP request with canned responses per verb class.
   def with_responses(responses)
     LinkChecker.singleton_class.alias_method :__original_request, :request
-    LinkChecker.define_singleton_method(:request) { |_uri, verb| responses.fetch(verb) }
+    LinkChecker.define_singleton_method(:request) { |_uri, verb, _address| responses.fetch(verb) }
     yield
   ensure
     LinkChecker.singleton_class.alias_method :request, :__original_request
