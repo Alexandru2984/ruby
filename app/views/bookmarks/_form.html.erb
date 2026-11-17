@@ -29,8 +29,15 @@
 
   <div class="my-5">
     <%= form.label :tag_list, "Tags", class: "block text-sm font-medium" %>
-    <%= form.text_field :tag_list, placeholder: "rails, ruby, reading-list", class: input_classes(errored: bookmark.errors[:tag_list].any?) %>
+    <%= form.text_field :tag_list, placeholder: "rails, ruby, reading-list", list: "existing-tags", class: input_classes(errored: bookmark.errors[:tag_list].any?) %>
+    <datalist id="existing-tags"><% Current.user.tags.order(:name).limit(100).pluck(:name).each do |name| %><option value="<%= name %>"><% end %></datalist>
     <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Separate tags with commas.</p>
+  </div>
+
+  <div class="my-5">
+    <%= form.label :notes, "Private notes", class: "block text-sm font-medium" %>
+    <%= form.textarea :notes, rows: 5, maxlength: 10000, placeholder: "Your takeaways, ideas, or next steps…", class: input_classes(errored: bookmark.errors[:notes].any?) %>
+    <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Only visible to you. Never included in public favorites or RSS.</p>
   </div>
 
   <div class="inline">

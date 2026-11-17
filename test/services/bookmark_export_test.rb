@@ -20,7 +20,7 @@ class BookmarkExportTest < ActiveSupport::TestCase
   test "to_csv produces a header row plus one row per bookmark" do
     csv = CSV.parse(BookmarkExport.to_csv(@bookmarks), headers: true)
 
-    assert_equal %w[title url description tags favorite archived visits created_at], csv.headers
+    assert_equal %w[title url description tags favorite archived visits created_at notes read_at], csv.headers
     assert_equal @bookmarks.count, csv.size
     assert_includes csv.map { |row| row["url"] }, @bookmark.url
   end

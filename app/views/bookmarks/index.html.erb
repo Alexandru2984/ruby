@@ -2,7 +2,7 @@
 
 <div class="w-full" data-controller="selection">
   <div class="flex flex-wrap justify-between items-center gap-3">
-    <h1 class="font-bold text-3xl">Bookmarks</h1>
+    <div><p class="text-sm text-blue-600 dark:text-blue-400 font-medium">YOUR PERSONAL KNOWLEDGE SPACE</p><h1 class="font-bold text-3xl mt-1">Bookmarks</h1><p class="mt-2 text-zinc-500 dark:text-zinc-400">Good finds. Clear thoughts. All in one place.</p></div>
 
     <span class="text-sm text-zinc-500 dark:text-zinc-400">
       <%= link_to "Import", new_import_path, class: "underline hover:no-underline" %>
@@ -13,23 +13,31 @@
     </span>
   </div>
 
+  <div class="mt-6 grid grid-cols-3 gap-3">
+    <% [["Saved links", @counts[:total], bookmarks_path], ["To read", @counts[:unread], bookmarks_path(filter: "unread")], ["Favorites", @counts[:favorites], bookmarks_path(filter: "favorites")]].each do |label, count, path| %>
+      <%= link_to path, class: "rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4" do %>
+        <span class="block text-2xl font-bold tabular-nums"><%= number_with_delimiter(count) %></span><span class="block mt-1 text-xs sm:text-sm text-zinc-500"><%= label %></span>
+      <% end %>
+    <% end %>
+  </div>
+
   <div class="mt-6">
     <%= form_with url: bookmarks_path, method: :get, class: "flex flex-col sm:flex-row gap-2" do |form| %>
-      <%= form.search_field :q, value: params[:q], placeholder: "Search bookmarks…", class: "block rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 focus:outline-blue-600 px-3 py-2 w-full shadow-sm" %>
+      <%= form.search_field :q, value: params[:q], placeholder: "Search links, tags, and private notes…", "aria-label": "Search bookmarks", maxlength: 200, class: "block rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 focus:outline-blue-600 px-3 py-2 w-full shadow-sm" %>
       <%= form.hidden_field :tag, value: params[:tag] %>
       <%= form.hidden_field :filter, value: params[:filter] %>
       <div class="flex gap-2">
-        <%= form.select :sort, options_for_select([ [ "Newest", "newest" ], [ "Oldest", "oldest" ], [ "Title", "title" ], [ "Most visited", "most_visited" ] ], params[:sort]), {}, class: "rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 shadow-sm" %>
+        <%= form.select :sort, options_for_select(BookmarkQuery::SORTS.map { |key, label| [label, key] }, params[:sort]), {}, class: "rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 shadow-sm" %>
         <%= form.submit "Search", class: "rounded-md px-3.5 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 font-medium cursor-pointer" %>
       </div>
     <% end %>
   </div>
 
   <div class="mt-4 flex flex-wrap items-center gap-2 text-sm font-medium">
-    <%= link_to "All", bookmarks_path(tag: params[:tag], q: params[:q]), class: ["rounded-full px-3 py-1", params[:filter].blank? ? "bg-blue-600 text-white" : "bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"] %>
-    <%= link_to "Favorites", bookmarks_path(filter: "favorites", tag: params[:tag], q: params[:q]), class: ["rounded-full px-3 py-1", params[:filter] == "favorites" ? "bg-blue-600 text-white" : "bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"] %>
-    <%= link_to "Archived", bookmarks_path(filter: "archived", tag: params[:tag], q: params[:q]), class: ["rounded-full px-3 py-1", params[:filter] == "archived" ? "bg-blue-600 text-white" : "bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"] %>
-    <%= link_to "Broken", bookmarks_path(filter: "broken", tag: params[:tag], q: params[:q]), class: ["rounded-full px-3 py-1", params[:filter] == "broken" ? "bg-blue-600 text-white" : "bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"] %>
+    <% BookmarkQuery::FILTERS.each do |key, label| %>
+      <%= link_to label, bookmarks_path(filter: key.presence, tag: params[:tag], q: params[:q], sort: params[:sort]), aria: { current: params[:filter].to_s == key ? "page" : nil }, class: ["rounded-full px-3 py-2", params[:filter].to_s == key ? "bg-blue-600 text-white" : "bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"] %>
+    <% end %>
+    <%= link_to "Rediscover a link ↗", rediscover_bookmarks_path(q: params[:q], tag: params[:tag], filter: params[:filter]), class: "rounded-full px-3 py-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950" %>
 
     <% if params[:tag].present? %>
       <span class="rounded-full px-3 py-1 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
@@ -42,6 +50,12 @@
       <span class="ml-auto text-zinc-400 dark:text-zinc-500 font-normal"><%= pluralize(@pagy.count, "bookmark") %></span>
     <% end %>
   </div>
+
+  <% if @top_tags.any? && params[:tag].blank? %>
+    <div class="mt-4 flex flex-wrap items-center gap-2 text-xs"><span class="text-zinc-500">Explore tags</span>
+      <% @top_tags.each do |tag| %><%= link_to tag.name, bookmarks_path(tag: tag.name, q: params[:q], filter: params[:filter], sort: params[:sort]), class: "rounded-full border border-zinc-200 dark:border-zinc-700 px-3 py-1.5 hover:text-blue-600" %><% end %>
+    </div>
+  <% end %>
 
   <div id="bookmarks" class="mt-6 space-y-4">
     <% if @bookmarks.any? %>
@@ -71,6 +85,8 @@
     <%= form_with url: bulk_bookmarks_path, method: :post, id: "bulk-form", class: "flex flex-wrap items-center gap-2 text-sm" do %>
       <button type="submit" name="bulk_action" value="favorite" class="rounded-md px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 font-medium cursor-pointer">★ Favorite</button>
       <button type="submit" name="bulk_action" value="unfavorite" class="rounded-md px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 font-medium cursor-pointer">Unfavorite</button>
+      <button type="submit" name="bulk_action" value="read" class="rounded-md px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">Mark read</button>
+      <button type="submit" name="bulk_action" value="unread" class="rounded-md px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">To read</button>
       <% if params[:filter] == "archived" %>
         <button type="submit" name="bulk_action" value="unarchive" class="rounded-md px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 font-medium cursor-pointer">Restore</button>
       <% else %>

@@ -11,6 +11,8 @@ class BookmarkExport
             title: bookmark.title,
             url: bookmark.url,
             description: bookmark.description,
+            notes: bookmark.notes,
+            read_at: bookmark.read_at&.iso8601,
             tags: bookmark.tags.map(&:name).sort,
             favorite: bookmark.favorite?,
             archived: bookmark.archived?,
@@ -23,7 +25,7 @@ class BookmarkExport
 
     def to_csv(bookmarks)
       CSV.generate(headers: true) do |csv|
-        csv << %w[title url description tags favorite archived visits created_at]
+        csv << %w[title url description tags favorite archived visits created_at notes read_at]
 
         bookmarks.each do |bookmark|
           csv << [
@@ -34,7 +36,9 @@ class BookmarkExport
             bookmark.favorite?,
             bookmark.archived?,
             bookmark.visits_count,
-            bookmark.created_at.iso8601
+            bookmark.created_at.iso8601,
+            bookmark.notes,
+            bookmark.read_at&.iso8601
           ].map { |value| spreadsheet_safe(value) }
         end
       end

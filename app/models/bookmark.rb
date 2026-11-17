@@ -24,6 +24,7 @@ class Bookmark < ApplicationRecord
                   uniqueness: { scope: :user_id, message: "has already been bookmarked" }
   validates :title, length: { maximum: 255 }
   validates :description, length: { maximum: 2000 }
+  validates :notes, length: { maximum: 10_000 }
   validate :url_must_be_http
   validate :tag_list_within_limits
 
@@ -37,13 +38,20 @@ class Bookmark < ApplicationRecord
   scope :active, -> { where(archived_at: nil) }
   scope :archived, -> { where.not(archived_at: nil) }
   scope :broken, -> { where(link_status: "broken") }
+  scope :unread, -> { where(read_at: nil) }
+  scope :read, -> { where.not(read_at: nil) }
 
-  SORTS = %w[newest oldest title most_visited].freeze
+  SORTS = %w[newest oldest title most_visited recently_visited].freeze
 
   # Case-insensitive substring match across title, url and description.
   def self.search(query)
     q = "%#{sanitize_sql_like(query.to_s.strip)}%"
-    where("bookmarks.title LIKE :q ESCAPE '\\' OR bookmarks.url LIKE :q ESCAPE '\\' OR bookmarks.description LIKE :q ESCAPE '\\'", q: q)
+    where(<<~SQL.squish, q: q)
+      bookmarks.title LIKE :q ESCAPE '\\' OR bookmarks.url LIKE :q ESCAPE '\\'
+      OR bookmarks.description LIKE :q ESCAPE '\\' OR bookmarks.notes LIKE :q ESCAPE '\\'
+      OR EXISTS (SELECT 1 FROM taggings INNER JOIN tags ON tags.id = taggings.tag_id
+                 WHERE taggings.bookmark_id = bookmarks.id AND tags.name LIKE :q ESCAPE '\\')
+    SQL
   end
 
   def self.sorted_by(key)
@@ -51,12 +59,17 @@ class Bookmark < ApplicationRecord
     when "oldest"       then order(created_at: :asc, id: :asc)
     when "title"        then order(Arel.sql("title COLLATE NOCASE ASC"), id: :asc)
     when "most_visited" then order(visits_count: :desc, id: :desc)
+    when "recently_visited" then order(last_visited_at: :desc, id: :desc)
     else newest_first
     end
   end
 
   def archived?
     archived_at.present?
+  end
+
+  def read?
+    read_at.present?
   end
 
   def link_broken?

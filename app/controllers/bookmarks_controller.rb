@@ -1,23 +1,24 @@
 class BookmarksController < ApplicationController
-  before_action :set_bookmark, only: %i[ show edit update destroy visit toggle_favorite archive unarchive ]
+  before_action :set_bookmark, only: %i[ show edit update destroy visit toggle_favorite toggle_read archive unarchive ]
   rate_limit to: 30, within: 1.minute, only: :create, by: -> { Current.user.id },
              with: -> { head :too_many_requests }
 
   # GET /bookmarks or /bookmarks.json
   def index
-    scope = Current.user.bookmarks.includes(:tags)
+    @pagy, @bookmarks = pagy(BookmarkQuery.call(Current.user, params))
+    active = Current.user.bookmarks.active
+    @counts = { total: active.count, unread: active.unread.count, favorites: active.favorites.count }
+    @top_tags = Current.user.tags.joins(:taggings).group(:id).order(Arel.sql("COUNT(taggings.id) DESC"), :name).limit(8)
+  end
 
-    scope = case params[:filter]
-    when "archived"  then scope.archived
-    when "favorites" then scope.active.favorites
-    when "broken"    then scope.active.broken
-    else scope.active
+  def rediscover
+    scope = BookmarkQuery.call(Current.user, params).active
+    count = scope.count
+    if count.positive?
+      redirect_to bookmark_path(scope.offset(SecureRandom.random_number(count)).first)
+    else
+      redirect_to bookmarks_path, notice: "Save a few links first, then rediscover a bookmark."
     end
-
-    scope = scope.tagged_with(params[:tag]) if params[:tag].present?
-    scope = scope.search(params[:q]) if params[:q].present?
-
-    @pagy, @bookmarks = pagy(scope.sorted_by(params[:sort]))
   end
 
   # GET /bookmarks/1 or /bookmarks/1.json
@@ -89,6 +90,8 @@ class BookmarksController < ApplicationController
     when "unarchive"  then selected.update_all(archived_at: nil, updated_at: Time.current) && "Restored #{subject}."
     when "favorite"   then selected.update_all(favorite: true, updated_at: Time.current) && "Favorited #{subject}."
     when "unfavorite" then selected.update_all(favorite: false, updated_at: Time.current) && "Unfavorited #{subject}."
+    when "read"       then selected.update_all(read_at: Time.current, updated_at: Time.current) && "Marked #{subject} as read."
+    when "unread"     then selected.update_all(read_at: nil, updated_at: Time.current) && "Moved #{subject} to your reading list."
     when "delete"     then selected.destroy_all && "Deleted #{subject}."
     end
 
@@ -120,11 +123,12 @@ class BookmarksController < ApplicationController
   # PATCH /bookmarks/1/toggle_favorite
   def toggle_favorite
     @bookmark.update!(favorite: !@bookmark.favorite?)
+    render_bookmark_change
+  end
 
-    respond_to do |format|
-      format.turbo_stream { render turbo_stream: turbo_stream.replace(@bookmark) }
-      format.html { redirect_back fallback_location: bookmarks_path, status: :see_other }
-    end
+  def toggle_read
+    @bookmark.update!(read_at: @bookmark.read? ? nil : Time.current)
+    render_bookmark_change
   end
 
   # PATCH /bookmarks/1/archive
@@ -140,6 +144,22 @@ class BookmarksController < ApplicationController
   end
 
   private
+    def render_bookmark_change
+      respond_to do |format|
+        format.turbo_stream do
+          removed = (params[:filter] == "favorites" && !@bookmark.favorite?) ||
+                    (params[:filter] == "unread" && @bookmark.read?) ||
+                    (params[:filter] == "read" && !@bookmark.read?)
+          render turbo_stream: if removed
+            turbo_stream.remove(@bookmark)
+                               else
+            turbo_stream.replace(@bookmark, partial: "bookmarks/bookmark", locals: { bookmark: @bookmark, selectable: params[:selectable] == "1" })
+                               end
+        end
+        format.html { redirect_back fallback_location: bookmarks_path, status: :see_other }
+      end
+    end
+
     # Use callbacks to share common setup or constraints between actions.
     def set_bookmark
       @bookmark = Current.user.bookmarks.find(params.expect(:id))
@@ -147,6 +167,6 @@ class BookmarksController < ApplicationController
 
     # Only allow a list of trusted parameters through.
     def bookmark_params
-      params.expect(bookmark: [ :title, :url, :description, :tag_list ])
+      params.expect(bookmark: [ :title, :url, :description, :tag_list, :notes ])
     end
 end

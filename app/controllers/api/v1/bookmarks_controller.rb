@@ -3,19 +3,7 @@ module Api
     class BookmarksController < BaseController
       # GET /api/v1/bookmarks?q=&tag=&filter=&sort=&page=
       def index
-        scope = current_user.bookmarks.includes(:tags)
-
-        scope = case params[:filter]
-        when "archived"  then scope.archived
-        when "favorites" then scope.active.favorites
-        when "all"       then scope
-        else scope.active
-        end
-
-        scope = scope.tagged_with(params[:tag]) if params[:tag].present?
-        scope = scope.search(params[:q]) if params[:q].present?
-
-        pagy, bookmarks = pagy(scope.sorted_by(params[:sort]))
+        pagy, bookmarks = pagy(BookmarkQuery.call(current_user, params))
 
         render json: {
           bookmarks: bookmarks.map { |bookmark| bookmark_json(bookmark) },
@@ -41,6 +29,14 @@ module Api
         end
       end
 
+      def update
+        if bookmark.update(bookmark_params)
+          render json: bookmark_json(bookmark)
+        else
+          render json: { errors: bookmark.errors.full_messages }, status: :unprocessable_entity
+        end
+      end
+
       # DELETE /api/v1/bookmarks/1
       def destroy
         bookmark.destroy!
@@ -53,7 +49,11 @@ module Api
         end
 
         def bookmark_params
-          params.expect(bookmark: [ :url, :title, :description, :tag_list, :favorite ])
+          attributes = params.expect(bookmark: [ :url, :title, :description, :tag_list, :favorite, :notes, :read ])
+          if attributes.key?(:read)
+            attributes[:read_at] = ActiveModel::Type::Boolean.new.cast(attributes.delete(:read)) ? Time.current : nil
+          end
+          attributes
         end
 
         def bookmark_json(bookmark)
@@ -62,6 +62,10 @@ module Api
             title: bookmark.title,
             url: bookmark.url,
             description: bookmark.description,
+            notes: bookmark.notes,
+            read: bookmark.read?,
+            read_at: bookmark.read_at&.iso8601,
+            link_status: bookmark.link_status,
             tags: bookmark.tags.map(&:name).sort,
             favorite: bookmark.favorite?,
             archived: bookmark.archived?,

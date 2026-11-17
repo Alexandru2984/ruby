@@ -5,11 +5,13 @@ Rails.application.routes.draw do
   resources :bookmarks do
     collection do
       get :export
+      get :rediscover
       post :bulk
     end
     member do
       get :visit
       patch :toggle_favorite
+      patch :toggle_read
       patch :archive
       patch :unarchive
     end
@@ -27,7 +29,7 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
-      resources :bookmarks, only: %i[ index show create destroy ]
+      resources :bookmarks, only: %i[ index show create update destroy ]
     end
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
