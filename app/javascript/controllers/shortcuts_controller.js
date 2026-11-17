@@ -13,7 +13,8 @@ export default class extends Controller {
       if (search) { event.preventDefault(); search.focus() }
     } else if (event.key.toLowerCase() === "n") {
       event.preventDefault()
-      window.Turbo.visit(this.newUrlValue)
+      if (document.body.dataset.turbo === "false") window.location.assign(this.newUrlValue)
+      else window.Turbo.visit(this.newUrlValue)
     } else if (event.key === "?") {
       event.preventDefault()
       this.show()

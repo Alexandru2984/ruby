@@ -24,13 +24,21 @@ class PasswordsController < ApplicationController
       return redirect_to edit_password_path(params[:token]), alert: "Password cannot be blank."
     end
 
-    if @user.reset_credentials(attributes)
+    updated = @user.with_lock do
+      # Recheck under the same lock as the password change: a concurrent reset
+      # must invalidate this token before it can change credentials again.
+      User.find_by_password_reset_token!(params[:token])
+      @user.reset_credentials(attributes)
+    end
+    if updated
       reset_session
       cookies.delete(:session_id)
       redirect_to new_session_path, notice: "Password has been reset."
     else
       redirect_to edit_password_path(params[:token]), alert: @user.errors.full_messages.to_sentence
     end
+  rescue ActiveSupport::MessageVerifier::InvalidSignature, ActiveRecord::RecordNotFound
+    redirect_to new_password_path, alert: "Password reset link is invalid or has expired."
   end
 
   private

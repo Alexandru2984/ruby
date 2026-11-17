@@ -17,17 +17,18 @@
         document.documentElement.dataset.theme = dark ? "dark" : "light"
       })()
     <% end %>
+    <% if sensitive_page? %><meta name="turbo-visit-control" content="reload"><% end %>
     <%= yield :head %>
     <link rel="icon" href="/bookmark.svg" type="image/svg+xml">
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
-    <% if Rails.env.production? && !controller_name.in?(%w[settings passwords shared_bookmarks api_tokens]) %>
+    <% if Rails.env.production? && !sensitive_page? %>
       <script defer src="https://analytics.micutu.com/script.js" data-website-id="e0e6f3ef-739a-4c5c-9d13-e7c48bba8a80"></script>
     <% end %>
   </head>
 
   <body class="min-h-full flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 antialiased"
-        data-controller="theme shortcuts" data-shortcuts-new-url-value="<%= new_bookmark_path %>" data-action="keydown@window->shortcuts#keydown">
+        data-turbo="<%= sensitive_page? ? "false" : "true" %>" data-controller="theme shortcuts" data-shortcuts-new-url-value="<%= new_bookmark_path %>" data-action="keydown@window->shortcuts#keydown">
     <a href="#main-content" class="skip-link">Skip to content</a>
     <header class="sticky top-0 z-20 border-b border-zinc-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur">
       <div class="mx-auto max-w-6xl px-4 sm:px-6 min-h-18 flex items-center justify-between gap-2">

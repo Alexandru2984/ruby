@@ -1,4 +1,21 @@
 require "test_helper"
+require "capybara/selenium/driver"
+
+# Chrome 158+ rejects Capybara 3.40's `Storage.clearDataForOrigin` reset call
+# with the wildcard origin "*", which turns every system test teardown into an
+# error. Clear cookies browser-wide and storage for the test server's origin.
+module ChromeStorageResetCompatibility
+  private
+    def execute_cdp(cmd, params = {})
+      return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+      super("Network.clearBrowserCookies")
+      origin = Capybara.current_session.server&.base_url
+      super(cmd, params.merge(origin: origin)) if origin
+      nil
+    end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageResetCompatibility)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ] do |options|

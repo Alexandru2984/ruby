@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_17_143000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_17_150000) do
   create_table "api_tokens", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "name", null: false
@@ -64,6 +64,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_143000) do
     t.index ["user_id"], name: "index_collections_on_user_id"
   end
 
+  create_table "login_challenges", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "token_digest", null: false
+    t.integer "security_version", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "consumed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_login_challenges_on_expires_at"
+    t.index ["token_digest"], name: "index_login_challenges_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_login_challenges_on_user_id"
+  end
+
   create_table "saved_searches", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "collection_id"
@@ -82,6 +96,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_143000) do
     t.datetime "updated_at", null: false
     t.string "user_agent"
     t.integer "user_id", null: false
+    t.datetime "mfa_verified_at"
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
@@ -111,6 +126,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_143000) do
     t.string "password_digest", null: false
     t.string "public_token"
     t.datetime "updated_at", null: false
+    t.text "otp_secret_ciphertext"
+    t.datetime "otp_enabled_at"
+    t.bigint "otp_last_used_at"
+    t.json "otp_recovery_digests", default: [], null: false
+    t.text "otp_pending_ciphertext"
+    t.datetime "otp_pending_expires_at"
+    t.bigint "otp_pending_session_id"
+    t.integer "otp_failed_attempts", default: 0, null: false
+    t.datetime "otp_failure_window_at"
+    t.datetime "otp_locked_until"
+    t.integer "security_version", default: 0, null: false
     t.index ["api_token"], name: "index_users_on_api_token", unique: true
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
     t.index ["public_token"], name: "index_users_on_public_token", unique: true
@@ -120,6 +146,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_143000) do
   add_foreign_key "bookmarks", "collections", column: ["collection_id", "user_id"], primary_key: ["id", "user_id"]
   add_foreign_key "bookmarks", "users"
   add_foreign_key "collections", "users"
+  add_foreign_key "login_challenges", "users"
   add_foreign_key "saved_searches", "collections", column: ["collection_id", "user_id"], primary_key: ["id", "user_id"]
   add_foreign_key "saved_searches", "users"
   add_foreign_key "sessions", "users"

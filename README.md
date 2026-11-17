@@ -30,6 +30,12 @@ fetched in the background, everything is tagged, searchable and yours.
   in public sharing or RSS), note/tag search, recent-visit sorting, bulk reading
   actions, and rediscovery of saved links. JSON/CSV export includes notes and
   reading state; browser-compatible HTML exports the public bookmark fields.
+- **Two-step sign-in** — optional authenticator-app (TOTP) verification with a
+  QR setup page, ten single-use recovery codes, replay protection, a shared
+  failure budget with temporary lockout, and fresh-code confirmation for
+  password changes and API key issuance. Enabling, disabling or replacing
+  recovery codes revokes other sessions and API keys; password resets by email
+  keep the second factor.
 - **Account controls** — sessions expire after 30 days; view/revoke devices,
   sign out other sessions, and change passwords using the current password.
   Password changes and resets revoke API access and previous sessions.

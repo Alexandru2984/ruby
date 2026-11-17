@@ -28,8 +28,25 @@
       <div><%= form.label :current_password, "Current password" %><%= form.password_field :current_password, required: true, autocomplete: "current-password", class: input_classes %></div>
       <div><%= form.label :password, "New password" %><%= form.password_field :password, required: true, minlength: 8, autocomplete: "new-password", class: input_classes %></div>
       <div><%= form.label :password_confirmation, "Confirm new password" %><%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", class: input_classes %></div>
+      <% if Current.user.otp_enabled? %><div><%= form.label :otp, "Authenticator or recovery code" %><%= form.text_field :otp, required: true, maxlength: 64, autocomplete: "one-time-code", class: input_classes %></div><% end %>
       <%= form.submit "Update password", class: button_classes(:primary) %>
     <% end %>
+  </section>
+
+  <section id="two-factor" class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="two-factor-heading">
+    <h2 id="two-factor-heading" class="font-semibold text-lg">Two-step sign-in</h2>
+    <% if Current.user.otp_enabled? %>
+      <p class="mt-2 text-sm text-zinc-500">Enabled · <%= pluralize(Current.user.otp_recovery_digests.size, "recovery code") %> remaining. Every code can be used once.</p>
+      <% [["Replace recovery codes", recovery_two_factor_path, :post], ["Disable two-step sign-in", two_factor_path, :delete]].each do |label, path, method| %>
+        <details class="mt-4 text-sm"><summary class="cursor-pointer py-2 text-blue-600 dark:text-blue-400"><%= label %></summary><p class="mt-2 text-zinc-500">Confirm your password and a fresh code. Other sessions and API keys will be revoked.</p>
+          <%= form_with url: path, method: method, data: { turbo: false }, class: "mt-4 space-y-4" do |form| %>
+            <div><%= form.label :current_password, "Current password", for: "#{method}-mfa-password" %><%= form.password_field :current_password, id: "#{method}-mfa-password", required: true, autocomplete: "current-password", class: input_classes %></div>
+            <div><%= form.label :otp, "Authenticator or recovery code", for: "#{method}-mfa-code" %><%= form.text_field :otp, id: "#{method}-mfa-code", required: true, autocomplete: "one-time-code", maxlength: 64, class: input_classes %></div>
+            <%= form.submit label, class: button_classes(:secondary) %>
+          <% end %>
+        </details>
+      <% end %>
+    <% else %><p class="mt-2 text-sm text-zinc-500">Add an authenticator app and recovery codes to protect your sign-in.</p><%= link_to "Enable two-step sign-in", new_two_factor_path, class: "mt-4 #{button_classes(:primary)}" %><% end %>
   </section>
 
   <section class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="sessions-heading">
@@ -83,6 +100,7 @@
               <%= form_with url: rotate_api_token_path(key), method: :post, data: { turbo: false }, class: "mt-3 flex flex-col sm:flex-row gap-2" do |form| %>
                 <%= form.label :current_password, "Current password", for: "rotate-password-#{key.id}", class: "sr-only" %>
                 <%= form.password_field :current_password, id: "rotate-password-#{key.id}", required: true, autocomplete: "current-password", placeholder: "Current password", class: input_classes %>
+                <% if Current.user.otp_enabled? %><div><%= form.label :otp, "Verification code", for: "rotate-code-#{key.id}" %><%= form.text_field :otp, id: "rotate-code-#{key.id}", required: true, maxlength: 64, autocomplete: "one-time-code", class: input_classes %></div><% end %>
                 <%= form.submit "Rotate this key", class: button_classes(:secondary) %>
               <% end %>
             </details>
@@ -97,6 +115,7 @@
         <div><%= form.label :access, "Permissions", class: "text-sm font-medium" %><%= form.select :access, ApiToken::ACCESS_LEVELS.map { |value, label| [label, value] }, {}, class: input_classes %><p class="mt-1 text-xs text-zinc-500">Read access includes private notes. Write access also allows creating, editing and deleting bookmarks.</p></div>
         <div><%= form.label :lifetime, "Expires after", class: "text-sm font-medium" %><%= form.select :lifetime, [["30 days", "30"], ["90 days", "90"], ["1 year", "365"], ["No expiration", "never"]], { selected: "90" }, class: input_classes %></div>
         <div><%= form.label :current_password, "Current password", class: "text-sm font-medium" %><%= form.password_field :current_password, required: true, autocomplete: "current-password", class: input_classes %></div>
+        <% if Current.user.otp_enabled? %><div><%= form.label :otp, "Authenticator or recovery code" %><%= form.text_field :otp, required: true, maxlength: 64, autocomplete: "one-time-code", class: input_classes %></div><% end %>
         <%= form.submit "Generate API key", class: button_classes(:primary) %>
       <% end %>
     </details>

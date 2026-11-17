@@ -12,8 +12,8 @@ class ApiTokensController < ApplicationController
   end
 
   def create
-    attributes = params.expect(api_token: [ :name, :access, :lifetime, :current_password ])
-    with_password_confirmation(attributes[:current_password]) do
+    attributes = params.expect(api_token: [ :name, :access, :lifetime, :current_password, :otp ])
+    with_password_confirmation(attributes[:current_password], attributes[:otp]) do
       @api_token, @plaintext_token = ApiToken.issue!(user: Current.user, name: attributes[:name],
         access: attributes.fetch(:access, "read"), lifetime: attributes.fetch(:lifetime, "90"))
     end
@@ -21,17 +21,17 @@ class ApiTokensController < ApplicationController
   rescue ActiveRecord::RecordInvalid => error
     redirect_to settings_path, alert: error.record.errors.full_messages.to_sentence, status: :see_other
   rescue UnconfirmedPassword
-    redirect_to settings_path, alert: "Confirm your current password to manage API keys.", status: :see_other
+    redirect_to settings_path, alert: "Confirm your current password and, if enabled, a fresh verification code.", status: :see_other
   end
 
   def rotate
     @api_token = Current.user.api_tokens.find(params.expect(:id))
-    with_password_confirmation(params[:current_password]) { @plaintext_token = @api_token.rotate! }
+    with_password_confirmation(params[:current_password], params[:otp]) { @plaintext_token = @api_token.rotate! }
     render :created, status: :created
   rescue ActiveRecord::RecordInvalid => error
     redirect_to settings_path, alert: error.record.errors.full_messages.to_sentence, status: :see_other
   rescue UnconfirmedPassword
-    redirect_to settings_path, alert: "Confirm your current password to manage API keys.", status: :see_other
+    redirect_to settings_path, alert: "Confirm your current password and, if enabled, a fresh verification code.", status: :see_other
   end
 
   def destroy
@@ -54,13 +54,8 @@ class ApiTokensController < ApplicationController
       head :not_acceptable unless request.format.html?
     end
 
-    def with_password_confirmation(password)
-      user = Current.user
-      user.with_lock do
-        unless user.authenticate(password.to_s) && user.sessions.active.exists?(id: Current.session.id)
-          raise UnconfirmedPassword
-        end
-        yield
-      end
+    def with_password_confirmation(password, code)
+      confirmed = Current.user.confirm_sensitive_action(password: password, code: code, session_id: Current.session.id) { yield }
+      raise UnconfirmedPassword unless confirmed
     end
 end

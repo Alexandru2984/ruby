@@ -30,6 +30,9 @@ class ApiCredentialsTest < ApplicationSystemTestCase
     assert_nil ApiToken.authenticate(raw)
     assert ApiToken.authenticate(fresh)
     click_on "Done — return to settings"
+    # Turbo is disabled on this sensitive page; the native fallback must still ask.
+    dismiss_confirm { click_button "Revoke key" }
+    assert ApiToken.authenticate(fresh)
     accept_confirm { click_button "Revoke key" }
     assert_text "API key revoked."
     assert_nil ApiToken.authenticate(fresh)

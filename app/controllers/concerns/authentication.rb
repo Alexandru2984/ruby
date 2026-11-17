@@ -26,12 +26,15 @@ module Authentication
     end
 
     def find_session_by_cookie
-      Session.active.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+      if cookies.signed[:session_id]
+        candidate = Session.active.includes(:user).find_by(id: cookies.signed[:session_id])
+        candidate if candidate&.verified_for_two_factor?
+      end
     end
 
     def request_authentication
       session[:return_to_after_authenticating] = request.fullpath if request.get? || request.head?
-      redirect_to new_session_path
+      redirect_to(session[:pending_mfa] ? new_login_challenge_path : new_session_path)
     end
 
     def after_authentication_url
@@ -39,12 +42,13 @@ module Authentication
       destination&.start_with?("/") && !destination.start_with?("//") ? destination : root_url
     end
 
-    def start_new_session_for(user)
+    def start_new_session_for(user, mfa_verified: false)
+      raise "Second factor verification required" if user.otp_enabled? && !mfa_verified
       destination = session.delete(:return_to_after_authenticating)
       reset_session
       session[:return_to_after_authenticating] = destination if destination
       Current.session&.destroy!
-      user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
+      user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip, mfa_verified_at: mfa_verified ? Time.current : nil).tap do |session|
         Current.session = session
         cookies.signed[:session_id] = { value: session.id, expires: Session::LIFETIME.from_now, httponly: true, same_site: :lax, secure: Rails.env.production? }
       end

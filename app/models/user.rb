@@ -1,6 +1,9 @@
 class User < ApplicationRecord
   has_secure_password
+  include TwoFactorAuthentication
+  self.filter_attributes += %i[otp_secret_ciphertext otp_pending_ciphertext otp_recovery_digests]
   self.ignored_columns += [ "api_token" ]
+  has_many :login_challenges, dependent: :destroy
   has_many :api_tokens, dependent: :destroy
   has_many :saved_searches, dependent: :destroy
   has_many :collections, dependent: :destroy
@@ -16,10 +19,11 @@ class User < ApplicationRecord
   validates :password, length: { minimum: 8, maximum: 72 }, allow_nil: true
 
   def reset_credentials(attributes)
-    transaction do
-      return false unless update(attributes)
+    with_lock do
+      return false unless update(attributes.merge(security_version: security_version + 1))
       api_tokens.delete_all
       sessions.destroy_all
+      login_challenges.delete_all
     end
     true
   end

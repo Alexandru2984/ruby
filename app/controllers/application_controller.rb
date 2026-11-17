@@ -9,13 +9,24 @@ class ApplicationController < ActionController::Base
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
-  helper_method :signups_enabled?
+  SENSITIVE_CONTROLLERS = %w[settings passwords shared_bookmarks api_tokens two_factor login_challenges sessions registrations].freeze
+  helper_method :signups_enabled?, :sensitive_page?
+  content_security_policy do |policy|
+    if sensitive_page?
+      policy.script_src :self
+      policy.connect_src :self
+    end
+  end
 
   rescue_from Pagy::VariableError do
     head :bad_request
   end
 
   private
+    def sensitive_page?
+      controller_name.in?(SENSITIVE_CONTROLLERS)
+    end
+
     def protect_private_response
       response.headers["Cache-Control"] = "private, no-store"
       response.headers["Referrer-Policy"] = "no-referrer"

@@ -72,3 +72,7 @@ end
 gem "pagy", "~> 9.3"
 
 gem "csv", "~> 3.3"
+
+# Local authenticator codes and QR setup; secrets never leave the app.
+gem "rotp", "~> 6.3"
+gem "rqrcode", "~> 3.1"

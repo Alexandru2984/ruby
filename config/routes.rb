@@ -3,6 +3,11 @@ Rails.application.routes.draw do
   get "sitemap.xml", to: "pages#sitemap", as: :sitemap, defaults: { format: :xml }
   get "robots.txt", to: "pages#robots", defaults: { format: :text }
   resource :session
+  resource :login_challenge, only: %i[ new create destroy ]
+  resource :two_factor, only: %i[ new create destroy ], controller: "two_factor" do
+    post :verify
+    post :recovery
+  end
   resource :registration, only: %i[ new create ]
   resources :passwords, param: :token
   resources :bookmarks do
