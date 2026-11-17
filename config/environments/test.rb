@@ -4,6 +4,9 @@
 # and recreated between test runs. Don't rely on the data there!
 
 Rails.application.configure do
+  # Tests must never depend on, or read, the production credentials/key.
+  config.credentials.content_path = Rails.root.join("tmp/test-credentials.yml.enc")
+  config.credentials.key_path = Rails.root.join("tmp/test-master.key")
   # Settings specified here will take precedence over those in config/application.rb.
 
   # While tests run files are not watched, reloading is not necessary.
