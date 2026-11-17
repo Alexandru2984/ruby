@@ -1,64 +1,93 @@
 <!DOCTYPE html>
-<html class="h-full">
+<html lang="en" class="h-full">
   <head>
     <title><%= content_for(:title) || "Bookmarks" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="description" content="A fast, self-hosted bookmark manager.">
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="description" content="Your personal library for links, reading lists, and ideas. Save, organize, and rediscover what matters.">
+    <meta name="color-scheme" content="light dark">
     <meta name="application-name" content="Bookmarks">
-    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="turbo-cache-control" content="no-cache">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
-
+    <%= javascript_tag nonce: true do %>
+      (() => {
+        let preference = "system"
+        try { preference = localStorage.getItem("bookmarks-theme") || "system" } catch {}
+        const dark = preference === "dark" || (preference !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+        document.documentElement.dataset.theme = dark ? "dark" : "light"
+      })()
+    <% end %>
     <%= yield :head %>
-
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
-
-    <link rel="icon" href="/icon.png" type="image/png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
-
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
     <% unless controller_name.in?(%w[settings passwords shared_bookmarks]) %>
-    <script defer src="https://analytics.micutu.com/script.js" data-website-id="e0e6f3ef-739a-4c5c-9d13-e7c48bba8a80"></script>
+      <script defer src="https://analytics.micutu.com/script.js" data-website-id="e0e6f3ef-739a-4c5c-9d13-e7c48bba8a80"></script>
     <% end %>
   </head>
 
-  <body class="min-h-full flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 antialiased">
-    <header class="sticky top-0 z-10 border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 backdrop-blur">
-      <div class="container mx-auto max-w-5xl px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-        <%= link_to root_path, class: "flex items-center gap-2 font-bold text-lg" do %>
-          <span class="inline-flex w-7 h-7 items-center justify-center rounded-lg bg-blue-600 text-white text-sm">B</span>
+  <body class="min-h-full flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 antialiased"
+        data-controller="theme shortcuts" data-shortcuts-new-url-value="<%= new_bookmark_path %>" data-action="keydown@window->shortcuts#keydown">
+    <a href="#main-content" class="skip-link">Skip to content</a>
+    <header class="sticky top-0 z-20 border-b border-zinc-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6 min-h-18 flex items-center justify-between gap-3">
+        <%= link_to root_path, class: "flex shrink-0 items-center gap-2.5 font-bold text-lg tracking-tight", aria: { label: "Bookmarks home" } do %>
+          <span class="inline-flex size-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm" aria-hidden="true">
+            <svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M4 2h10a1 1 0 0 1 1 1v14l-6-4-6 4V3a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </span>
           Bookmarks
         <% end %>
 
-        <nav class="flex items-center gap-2 text-sm">
-          <% if authenticated? %>
-            <%= link_to "New bookmark", new_bookmark_path, class: "rounded-md px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-medium" %>
-            <%= link_to "Stats", stats_path, class: "hidden sm:inline rounded-md px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium" %>
-            <%= link_to "Import", new_import_path, class: "hidden sm:inline rounded-md px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium" %>
-            <%= link_to "Settings", settings_path, class: "rounded-md px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium" %>
-            <%= button_to "Sign out", session_path, method: :delete, class: "rounded-md px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium cursor-pointer" %>
-          <% else %>
-            <%= link_to "Sign in", new_session_path, class: "rounded-md px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium" %>
-            <% if signups_enabled? %>
-              <%= link_to "Sign up", new_registration_path, class: "rounded-md px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-medium" %>
+        <div class="flex items-center gap-2">
+          <nav class="hidden md:flex items-center gap-1 text-sm" aria-label="Main navigation">
+            <% if authenticated? %>
+              <% [["Library", bookmarks_path], ["Stats", stats_path], ["Import", new_import_path], ["Settings", settings_path]].each do |label, path| %>
+                <%= link_to label, path, aria: { current: current_page?(path) ? "page" : nil }, class: "nav-link" %>
+              <% end %>
+              <%= link_to "New bookmark", new_bookmark_path, class: "ml-2 rounded-lg px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold" %>
+            <% else %>
+              <%= link_to "Sign in", new_session_path, class: "nav-link" %>
+              <% if signups_enabled? %><%= link_to "Sign up", new_registration_path, class: "nav-link" %><% end %>
             <% end %>
-          <% end %>
-        </nav>
+          </nav>
+          <label class="sr-only" for="appearance">Appearance</label>
+          <select id="appearance" data-theme-target="select" data-action="theme#change" class="appearance-select rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 text-xs min-h-11 cursor-pointer">
+            <option value="system">Auto</option><option value="light">Light</option><option value="dark">Dark</option>
+          </select>
+          <details class="relative" data-controller="navigation" data-action="click@window->navigation#outside keydown.esc@window->navigation#close turbo:before-cache@document->navigation#close">
+            <summary class="nav-link cursor-pointer list-none text-sm" aria-label="Open navigation menu">Menu <span aria-hidden="true">⌄</span></summary>
+            <nav class="absolute right-0 top-full mt-3 w-56 rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-2 shadow-xl text-sm" aria-label="More navigation">
+              <% if authenticated? %>
+                <% [["Library", bookmarks_path], ["New bookmark", new_bookmark_path], ["Stats", stats_path], ["Import", new_import_path], ["Settings", settings_path]].each do |label, path| %>
+                  <%= link_to label, path, class: "nav-link flex", data: { action: "navigation#close" } %>
+                <% end %>
+                <button type="button" data-action="shortcuts#show navigation#close" class="nav-link w-full text-left">Keyboard shortcuts <kbd>?</kbd></button>
+                <%= button_to "Sign out", session_path, method: :delete, class: "nav-link w-full text-left text-red-600 dark:text-red-400" %>
+              <% else %>
+                <%= link_to "Sign in", new_session_path, class: "nav-link flex" %>
+                <% if signups_enabled? %><%= link_to "Sign up", new_registration_path, class: "nav-link flex" %><% end %>
+              <% end %>
+            </nav>
+          </details>
+        </div>
       </div>
     </header>
 
-    <main class="container mx-auto max-w-5xl px-4 sm:px-6 py-8 flex-1 w-full">
+    <main id="main-content" tabindex="-1" class="mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-10 flex-1 w-full">
       <%= render "shared/flash" %>
       <%= yield %>
     </main>
 
-    <footer class="py-6 text-center text-xs text-zinc-400 dark:text-zinc-600">
-      Bookmarks · self-hosted with Ruby on Rails
+    <% if authenticated? %>
+      <dialog data-shortcuts-target="help" aria-labelledby="shortcuts-title" class="shortcuts-dialog rounded-2xl p-6 w-full max-w-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">
+        <div class="flex justify-between items-center gap-4"><h2 id="shortcuts-title" class="text-lg font-bold">Keyboard shortcuts</h2><button type="button" data-action="shortcuts#close" class="nav-link" aria-label="Close shortcuts">×</button></div>
+        <dl class="mt-5 space-y-4 text-sm"><div class="flex justify-between"><dt>Search your library</dt><dd><kbd>/</kbd></dd></div><div class="flex justify-between"><dt>New bookmark</dt><dd><kbd>N</kbd></dd></div><div class="flex justify-between"><dt>Show shortcuts</dt><dd><kbd>?</kbd></dd></div><div class="flex justify-between"><dt>Close this dialog</dt><dd><kbd>Esc</kbd></dd></div></dl>
+      </dialog>
+    <% end %>
+    <footer class="mx-auto max-w-6xl w-full px-4 sm:px-6 py-6 border-t border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+      <span>Bookmarks <span class="mx-1 opacity-40">/</span> A little less searching. A lot more finding.</span>
+      <% if authenticated? %><button type="button" data-action="shortcuts#show" class="hover:text-blue-600 min-h-11 cursor-pointer">Keyboard shortcuts <kbd>?</kbd></button><% end %>
     </footer>
   </body>
 </html>

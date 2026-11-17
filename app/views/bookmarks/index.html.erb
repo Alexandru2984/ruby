@@ -1,6 +1,6 @@
 <% content_for :title, "Bookmarks" %>
 
-<div class="w-full" data-controller="selection">
+<div class="w-full" data-controller="selection density">
   <div class="flex flex-wrap justify-between items-center gap-3">
     <div><p class="text-sm text-blue-600 dark:text-blue-400 font-medium">YOUR PERSONAL KNOWLEDGE SPACE</p><h1 class="font-bold text-3xl mt-1">Bookmarks</h1><p class="mt-2 text-zinc-500 dark:text-zinc-400">Good finds. Clear thoughts. All in one place.</p></div>
 
@@ -13,21 +13,15 @@
     </span>
   </div>
 
-  <div class="mt-6 grid grid-cols-3 gap-3">
-    <% [["Saved links", @counts[:total], bookmarks_path], ["To read", @counts[:unread], bookmarks_path(filter: "unread")], ["Favorites", @counts[:favorites], bookmarks_path(filter: "favorites")]].each do |label, count, path| %>
-      <%= link_to path, class: "rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4" do %>
-        <span class="block text-2xl font-bold tabular-nums"><%= number_with_delimiter(count) %></span><span class="block mt-1 text-xs sm:text-sm text-zinc-500"><%= label %></span>
-      <% end %>
-    <% end %>
-  </div>
+  <%= render "counts", counts: @counts %>
 
   <div class="mt-6">
     <%= form_with url: bookmarks_path, method: :get, class: "flex flex-col sm:flex-row gap-2" do |form| %>
-      <%= form.search_field :q, value: params[:q], placeholder: "Search links, tags, and private notes…", "aria-label": "Search bookmarks", maxlength: 200, class: "block rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 focus:outline-blue-600 px-3 py-2 w-full shadow-sm" %>
+      <%= form.search_field :q, value: params[:q], placeholder: "Search links, tags, and private notes…", "aria-label": "Search bookmarks", maxlength: 200, data: { shortcut_search: true }, class: "block rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 focus:outline-blue-600 px-3 py-2 w-full shadow-sm" %>
       <%= form.hidden_field :tag, value: params[:tag] %>
       <%= form.hidden_field :filter, value: params[:filter] %>
       <div class="flex gap-2">
-        <%= form.select :sort, options_for_select(BookmarkQuery::SORTS.map { |key, label| [label, key] }, params[:sort]), {}, class: "rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 shadow-sm" %>
+        <%= form.select :sort, options_for_select(BookmarkQuery::SORTS.map { |key, label| [label, key] }, params[:sort]), {}, "aria-label": "Sort bookmarks", class: "rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 shadow-sm" %>
         <%= form.submit "Search", class: "rounded-md px-3.5 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 font-medium cursor-pointer" %>
       </div>
     <% end %>
@@ -57,6 +51,13 @@
     </div>
   <% end %>
 
+  <% if @bookmarks.any? %>
+    <div class="mt-5 flex flex-wrap justify-between items-center gap-3 text-xs text-zinc-500">
+      <button type="button" data-action="selection#toggleAll" data-selection-target="toggle" aria-pressed="false" class="rounded-lg px-3 py-2.5 border border-zinc-200 dark:border-zinc-700 cursor-pointer hover:text-blue-600">Select all on this page</button>
+      <button type="button" data-action="density#toggle" data-density-target="toggle" aria-pressed="false" class="rounded-lg px-3 py-2.5 border border-zinc-200 dark:border-zinc-700 cursor-pointer hover:text-blue-600">Compact view</button>
+    </div>
+  <% end %>
+
   <div id="bookmarks" class="mt-6 space-y-4">
     <% if @bookmarks.any? %>
       <%= render partial: "bookmark", collection: @bookmarks, locals: { selectable: true } %>
@@ -80,7 +81,7 @@
 
   <div hidden data-selection-target="bar"
        class="sticky bottom-4 mt-6 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 shadow-lg">
-    <span class="text-sm font-medium px-2"><span data-selection-target="count">0</span> selected</span>
+    <span class="text-sm font-medium px-2"><span data-selection-target="count" aria-live="polite">0</span> selected</span>
 
     <%= form_with url: bulk_bookmarks_path, method: :post, id: "bulk-form", class: "flex flex-wrap items-center gap-2 text-sm" do %>
       <button type="submit" name="bulk_action" value="favorite" class="rounded-md px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 font-medium cursor-pointer">★ Favorite</button>

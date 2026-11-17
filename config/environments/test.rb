@@ -7,6 +7,9 @@ Rails.application.configure do
   # Tests must never depend on, or read, the production credentials/key.
   config.credentials.content_path = Rails.root.join("tmp/test-credentials.yml.enc")
   config.credentials.key_path = Rails.root.join("tmp/test-master.key")
+  # Never serve a stale production asset manifest during browser tests.
+  config.assets.prefix = "/test-assets"
+  config.assets.output_path = Rails.root.join("tmp/test-assets")
   # Settings specified here will take precedence over those in config/application.rb.
 
   # While tests run files are not watched, reloading is not necessary.

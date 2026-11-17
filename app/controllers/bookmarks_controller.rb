@@ -6,8 +6,7 @@ class BookmarksController < ApplicationController
   # GET /bookmarks or /bookmarks.json
   def index
     @pagy, @bookmarks = pagy(BookmarkQuery.call(Current.user, params))
-    active = Current.user.bookmarks.active
-    @counts = { total: active.count, unread: active.unread.count, favorites: active.favorites.count }
+    @counts = library_counts
     @top_tags = Current.user.tags.joins(:taggings).group(:id).order(Arel.sql("COUNT(taggings.id) DESC"), :name).limit(8)
   end
 
@@ -144,17 +143,23 @@ class BookmarksController < ApplicationController
   end
 
   private
+    def library_counts
+      active = Current.user.bookmarks.active
+      { total: active.count, unread: active.unread.count, favorites: active.favorites.count }
+    end
+
     def render_bookmark_change
       respond_to do |format|
         format.turbo_stream do
           removed = (params[:filter] == "favorites" && !@bookmark.favorite?) ||
                     (params[:filter] == "unread" && @bookmark.read?) ||
                     (params[:filter] == "read" && !@bookmark.read?)
-          render turbo_stream: if removed
-            turbo_stream.remove(@bookmark)
-                               else
-            turbo_stream.replace(@bookmark, partial: "bookmarks/bookmark", locals: { bookmark: @bookmark, selectable: params[:selectable] == "1" })
-                               end
+          if removed
+            bookmark_stream = turbo_stream.remove(@bookmark)
+          else
+            bookmark_stream = turbo_stream.replace(@bookmark, partial: "bookmarks/bookmark", locals: { bookmark: @bookmark, selectable: params[:selectable] == "1" })
+          end
+          render turbo_stream: [ bookmark_stream, turbo_stream.replace("library-counts", partial: "bookmarks/counts", locals: { counts: library_counts }) ]
         end
         format.html { redirect_back fallback_location: bookmarks_path, status: :see_other }
       end

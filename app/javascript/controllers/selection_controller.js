@@ -1,13 +1,31 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Tracks checked bookmark checkboxes and reveals the bulk-action bar.
 export default class extends Controller {
-  static targets = ["checkbox", "bar", "count"]
+  static targets = ["checkbox", "bar", "count", "toggle"]
+
+  initialize() { this.selectedIds = new Set() }
+  connect() { this.refresh() }
+
+  checkboxTargetConnected(checkbox) {
+    checkbox.checked = this.selectedIds.has(checkbox.value) || checkbox.checked
+    queueMicrotask(() => this.refresh())
+  }
+
+  checkboxTargetDisconnected() { queueMicrotask(() => this.refresh()) }
 
   refresh() {
-    const selected = this.checkboxTargets.filter((checkbox) => checkbox.checked).length
-    this.barTarget.hidden = selected === 0
-    this.countTarget.textContent = selected
+    if (!this.hasBarTarget) return
+    const selected = this.checkboxTargets.filter((checkbox) => checkbox.checked)
+    this.selectedIds = new Set(selected.map((checkbox) => checkbox.value))
+    this.barTarget.hidden = selected.length === 0
+    this.countTarget.textContent = selected.length
+    if (this.hasToggleTarget) this.toggleTarget.setAttribute("aria-pressed", String(this.checkboxTargets.length > 0 && selected.length === this.checkboxTargets.length))
+  }
+
+  toggleAll() {
+    const select = this.checkboxTargets.some((checkbox) => !checkbox.checked)
+    this.checkboxTargets.forEach((checkbox) => { checkbox.checked = select })
+    this.refresh()
   }
 
   clear() {
