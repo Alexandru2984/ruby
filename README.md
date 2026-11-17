@@ -178,8 +178,9 @@ dedicated process/host when load grows.
 
 ## Product audit and release
 
-The detailed audit, remaining risks and prioritized roadmap are in
-[docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md). The public product page is `/about`;
+The [product plan](docs/PRODUCT_PLAN.md), [security audit](docs/SECURITY_AUDIT.md)
+and [release notes](docs/RELEASE.md) describe delivered changes, remaining risks
+and operational checks. The public product page is `/about`;
 only this page appears in `/sitemap.xml`. Private libraries, sharing tokens,
 settings and API responses carry noindex and no-store headers.
 
