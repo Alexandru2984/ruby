@@ -4,7 +4,10 @@ export default class extends Controller {
   static targets = ["checkbox", "bar", "count", "toggle"]
 
   initialize() { this.selectedIds = new Set() }
-  connect() { this.refresh() }
+  connect() {
+    if (this.hasToggleTarget) this.toggleTarget.disabled = false
+    this.refresh()
+  }
 
   checkboxTargetConnected(checkbox) {
     checkbox.checked = this.selectedIds.has(checkbox.value) || checkbox.checked

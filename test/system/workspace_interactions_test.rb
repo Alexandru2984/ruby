@@ -22,6 +22,7 @@ class WorkspaceInteractionsTest < ApplicationSystemTestCase
     assert_text "1 selected"
     find("button[title='Add to favorites']").click
     assert_text "1 selected"
+    assert_selector "#library-counts a", text: /1\s+Favorites/
     assert_selector "input[name='ids[]']:checked", count: 1
     click_on "Compact view"
     assert_selector "[data-density='compact']"
@@ -46,7 +47,7 @@ class WorkspaceInteractionsTest < ApplicationSystemTestCase
   test "pages fit narrow phones tablets and desktop and keyboard search stays editable" do
     [ 320, 390, 768, 1440 ].each do |width|
       viewport(width)
-      [ bookmarks_path, settings_path, stats_path, new_import_path, new_bookmark_path ].each do |path|
+      [ bookmarks_path, settings_path, stats_path, new_import_path, new_bookmark_path, about_path ].each do |path|
         visit path
         assert_no_overflow
       end

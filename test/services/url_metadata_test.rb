@@ -120,3 +120,22 @@ class UrlMetadataTest
     assert_not LinkChecker.check("http://1.1.1.1:6379/").ok?
   end
 end
+
+class UrlMetadataTest
+  test "redirects never follow a public URL into a private host credentials or non-web port" do
+    targets = [ "http://127.0.0.1/admin", "http://[::1]/", "http://1.1.1.1:22/", "https://user:secret@1.1.1.1/" ]
+    original = UrlMetadata.method(:perform_get)
+    targets.each do |target|
+      calls = 0
+      UrlMetadata.define_singleton_method(:perform_get) do |_uri, _address|
+        calls += 1
+        Net::HTTPMovedPermanently.new("1.1", "301", "Moved").tap { |response| response["Location"] = target }
+      end
+      assert_nil UrlMetadata.fetch("https://1.1.1.1/article")
+      assert_equal 1, calls, target
+    end
+  ensure
+    UrlMetadata.define_singleton_method(:perform_get, original) if original
+    UrlMetadata.singleton_class.send(:private, :perform_get)
+  end
+end

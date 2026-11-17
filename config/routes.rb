@@ -1,4 +1,7 @@
 Rails.application.routes.draw do
+  get "about", to: "pages#about"
+  get "sitemap.xml", to: "pages#sitemap", as: :sitemap, defaults: { format: :xml }
+  get "robots.txt", to: "pages#robots", defaults: { format: :text }
   resource :session
   resource :registration, only: %i[ new create ]
   resources :passwords, param: :token

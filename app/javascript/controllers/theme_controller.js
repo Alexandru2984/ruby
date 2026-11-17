@@ -8,6 +8,7 @@ export default class extends Controller {
     try { this.preference = localStorage.getItem("bookmarks-theme") || "system" } catch {}
     if (!["system", "light", "dark"].includes(this.preference)) this.preference = "system"
     this.selectTarget.value = this.preference
+    this.selectTarget.disabled = false
     this.media = matchMedia("(prefers-color-scheme: dark)")
     this.onSystemChange = () => this.apply()
     this.media.addEventListener("change", this.onSystemChange)

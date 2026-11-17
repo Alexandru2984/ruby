@@ -3,7 +3,7 @@
   <head>
     <title><%= content_for(:title) || "Bookmarks" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="description" content="Your personal library for links, reading lists, and ideas. Save, organize, and rediscover what matters.">
+    <%= tag.meta name: "description", content: content_for(:description).presence || "Your personal library for links, reading lists, and ideas. Save, organize, and rediscover what matters." %>
     <meta name="color-scheme" content="light dark">
     <meta name="application-name" content="Bookmarks">
     <meta name="turbo-cache-control" content="no-cache">
@@ -18,8 +18,7 @@
       })()
     <% end %>
     <%= yield :head %>
-    <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/icon.png">
+    <link rel="icon" href="/bookmark.svg" type="image/svg+xml">
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
     <% unless controller_name.in?(%w[settings passwords shared_bookmarks]) %>
@@ -52,7 +51,7 @@
             <% end %>
           </nav>
           <label class="sr-only" for="appearance">Appearance</label>
-          <select id="appearance" data-theme-target="select" data-action="theme#change" class="appearance-select rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 text-xs min-h-11 cursor-pointer">
+          <select id="appearance" disabled data-theme-target="select" data-action="theme#change" class="appearance-select rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 text-xs min-h-11 cursor-pointer">
             <option value="system">Auto</option><option value="light">Light</option><option value="dark">Dark</option>
           </select>
           <details class="relative" data-controller="navigation" data-action="click@window->navigation#outside keydown.esc@window->navigation#close turbo:before-cache@document->navigation#close">
@@ -86,7 +85,7 @@
       </dialog>
     <% end %>
     <footer class="mx-auto max-w-6xl w-full px-4 sm:px-6 py-6 border-t border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500 dark:text-zinc-400">
-      <span>Bookmarks <span class="mx-1 opacity-40">/</span> A little less searching. A lot more finding.</span>
+      <span>Bookmarks <span class="mx-1 opacity-40">/</span> A little less searching. A lot more finding. <%= link_to "About", about_path, class: "ml-2 underline" %></span>
       <% if authenticated? %><button type="button" data-action="shortcuts#show" class="hover:text-blue-600 min-h-11 cursor-pointer">Keyboard shortcuts <kbd>?</kbd></button><% end %>
     </footer>
   </body>

@@ -26,13 +26,23 @@ fetched in the background, everything is tagged, searchable and yours.
   (tags, descriptions and original dates preserved, duplicates skipped);
   export everything as JSON, CSV or standard bookmarks HTML. Exports
   round-trip through the importer.
+- **Reading workspace** — a read/unread queue, private notes (never included
+  in public sharing or RSS), note/tag search, recent-visit sorting, bulk reading
+  actions, and rediscovery of saved links. JSON/CSV export includes notes and
+  reading state; browser-compatible HTML exports the public bookmark fields.
+- **Account controls** — sessions expire after 30 days; view/revoke devices,
+  sign out other sessions, and change passwords using the current password.
+  Password changes and resets revoke API access and previous sessions.
+- **Interaction** — full mobile navigation, persistent light/dark/system themes,
+  compact view, select all, keyboard shortcuts (`/`, `N`, `?`), and accessible
+  focus, reduced motion, labels and skip navigation.
 - **UI** — server-rendered Hotwire UI with Turbo Streams (favorite toggle),
   Stimulus (clipboard copy, dismissible flash), Tailwind CSS with automatic
   dark mode, contextual empty states.
 - **Bookmarklet** — a drag-to-toolbar "Save to Bookmarks" button (on the
   Settings page) that opens a prefilled save window from any page.
 - **JSON API** — token-authenticated `/api/v1` for browser extensions and
-  scripts: list/search/create/delete bookmarks, per-token rate limiting,
+  scripts: list/search/create/update/delete bookmarks, per-token rate limiting,
   tokens managed (generate/regenerate/revoke) from the Settings page.
 - **Dead link detection** — a recurring Solid Queue job checks every active
   bookmark daily (HEAD with GET fallback, SSRF-guarded) and flags broken
@@ -80,7 +90,7 @@ bin/rails test:system   # browser tests (needs Chrome)
 bin/rubocop             # style
 bin/brakeman            # static security analysis
 bin/bundler-audit       # known-vulnerable gems
-bin/ci                  # everything CI runs
+bin/ci                  # local checks, isolated test DB and browser flows
 ```
 
 ## API
@@ -88,13 +98,18 @@ bin/ci                  # everything CI runs
 Generate a token on the Settings page, then:
 
 ```bash
-# List (supports q, tag, filter=favorites|archived|all, sort, page)
+# List (supports q, tag, filter=unread|read|favorites|broken|archived|all, sort, page)
 curl -H "Authorization: Bearer $TOKEN" https://your-host/api/v1/bookmarks
 
 # Save (title/description/favicon are fetched in the background if omitted)
 curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
      -d '{"bookmark":{"url":"example.com/article","tag_list":"reading, later"}}' \
      https://your-host/api/v1/bookmarks
+
+# Update (notes remain private; read is a boolean)
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"bookmark":{"notes":"My takeaways","read":true}}' \
+     https://your-host/api/v1/bookmarks/1
 
 # Delete
 curl -X DELETE -H "Authorization: Bearer $TOKEN" https://your-host/api/v1/bookmarks/1
@@ -109,7 +124,8 @@ All optional, via environment variables:
 
 | Variable | Purpose |
 | -------- | ------- |
-| `APP_HOST` | Host used in mailer links (default `ruby.micutu.com`) |
+| `APP_HOST` | Canonical public host, mailer links and default allowed Host (default `ruby.micutu.com`) |
+| `APP_HOSTS` | Optional comma-separated additional allowed Hosts behind your trusted HTTPS proxy |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` | Outgoing email; without `SMTP_HOST`, password reset mails are not delivered |
 | `MAILER_FROM` | From address for outgoing email |
 | `DISABLE_SIGNUPS` | Set to any value to close registration (existing users unaffected) |
@@ -159,3 +175,26 @@ systemctl restart <your-service>
 `config/puma.rb`), which is the simplest way to get background jobs —
 metadata fetching — running on a single server. Split out `bin/jobs` onto a
 dedicated process/host when load grows.
+
+## Product audit and release
+
+The detailed audit, remaining risks and prioritized roadmap are in
+[docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md). The public product page is `/about`;
+only this page appears in `/sitemap.xml`. Private libraries, sharing tokens,
+settings and API responses carry noindex and no-store headers.
+
+Production assumes an HTTPS-terminating reverse proxy and enables secure
+cookies and Host validation. Restrict direct Puma access to loopback. The
+application CSP permits nonce-bearing scripts and uses local monograms so
+opening a library does not send favicon requests to bookmarked sites.
+
+The supported build target is Ruby 3.3.13, including the Docker image. Updating
+`.ruby-version` does not update an already installed VPS interpreter; validate
+its distribution security patches or upgrade it separately.
+
+Browser tests use separate test asset URLs and credentials, even if this
+checkout also contains compiled production assets. Use `CHROME_NO_SANDBOX=1`
+only on a host where Chromium cannot use its sandbox. `bin/ci` sets `RAILS_ENV`
+to `test`; it never prepares the production database. GitHub Actions also
+checks production asset compilation without production secrets. Local results
+do not imply a remote CI run; no workflow runs until the commits are pushed.

@@ -50,7 +50,7 @@ that introduce public exposure must have cross-account and privacy tests.
 | Medium | CSV formula injection | User/remote titles, descriptions and tags are emitted without spreadsheet escaping. | Neutralize formula prefixes and test adversarial payloads. |
 | Medium | CSP is supplied only by shared Nginx configuration | Public CSP allows inline scripts and denies external favicons; application CSP commented out; inline event handlers present. | Nonce CSP in Rails; replace handlers with Stimulus; use local monograms for privacy and CSP compatibility. |
 | Medium | Resource and input limits incomplete | Unlimited bulk ID list; no write throttle on bookmark creation; malformed/out-of-range pagination can produce errors. | Bound input, account-based throttles, graceful pagination errors. |
-| Medium | Runtime patch level behind supported security releases | VPS Ruby 3.3.8; official Ruby release list includes 3.3.13 with security fixes. Gem audit alone does not assess the interpreter. | Separate runtime upgrade/restart with rollback and smoke checks. |
+| Medium | Runtime patch level behind supported security releases | VPS Ruby 3.3.8; official Ruby release list includes 3.3.13 with security fixes. Gem audit alone does not assess the interpreter; the installed Ubuntu package has distribution backports, which must be considered before inferring exposure from its version. | Separate runtime upgrade/restart with rollback and smoke checks. |
 | Operational | Test suite attempts to read root-owned production key | Initial `bin/rails test` fails with EACCES from `config/master.key`. | Use separate test credential paths, no production secrets. |
 | Operational | Shared proxy and tunnel trust not fully verified | Nginx forwards `$proxy_add_x_forwarded_for`; tunnel config is not readable as the checkout owner. | Review the exact ingress/trusted-proxy chain before changing IP trust; do not assume headers prove client identity. |
 | Product | Navigation hides Stats/Import on mobile | `hidden sm:inline` without alternative mobile menu; crowded header/actions. | Mobile menu with full navigation, responsive card actions. |
@@ -62,7 +62,7 @@ limits; DNS pinning and per-hop redirect validation; escaped server-rendered
 HTML; opt-in revocable sharing; isolated production service with loopback bind,
 read-only source, no capabilities and bounded memory/tasks.
 
-Initial scanners: Brakeman 8.1.0 reports zero warnings with one existing,
+Initial scanners using the then-local advisory database: Brakeman 8.1.0 reports zero warnings with one existing,
 documented intentional bookmark redirect suppression. Bundler Audit reports no
 known vulnerabilities. These checks do not prove absence of logic flaws.
 
@@ -99,3 +99,20 @@ Code, repository configuration, readable service/vhost files and a non-mutating
 public HTTP response were inspected. No live user data was read, no attacks
 were sent to production, and Cloudflare account controls, SMTP delivery,
 backup restoration and the unreadable tunnel configuration remain unverified.
+
+## Delivery update
+
+The initial local dependency advisory database was stale. Updating it found
+60 unique package/advisory matches across 15 locked gems (many optional Rails
+components are not enabled here). All flagged dependencies were upgraded;
+see [SECURITY_AUDIT.md](SECURITY_AUDIT.md) for the final versions and limits.
+This supersedes the initial dependency scan, not the code findings above.
+
+Ubuntu's installed Ruby package is `3.3.8-2ubuntu3.1`, the current candidate in
+the configured repositories, with security backports documented in USN-8478-1.
+The application now explicitly depends on patched Resolv 0.3.2, rather than
+the host's Resolv 0.3.1. Upstream runtime/build target is Ruby 3.3.13; changing
+the shared VPS interpreter is outside this application release.
+
+Stages 1–6 are implemented. The broader roadmap is follow-up work, not a claim
+that every proposed feature or operational control is already delivered.

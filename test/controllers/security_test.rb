@@ -70,3 +70,18 @@ class SecurityTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 end
+
+class SecurityTest
+  test "browser mutations reject requests without CSRF tokens" do
+    original = ApplicationController.allow_forgery_protection
+    ApplicationController.allow_forgery_protection = true
+    sign_in_as users(:one)
+    assert_no_difference("Bookmark.count") do
+      post bulk_bookmarks_path, params: { ids: [ bookmarks(:one).id ], bulk_action: "delete" }
+    end
+    assert_response :unprocessable_entity
+    assert_not bookmarks(:one).reload.favorite?
+  ensure
+    ApplicationController.allow_forgery_protection = original
+  end
+end

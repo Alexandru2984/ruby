@@ -4,6 +4,7 @@ export default class extends Controller {
   static targets = ["toggle"]
 
   connect() {
+    if (this.hasToggleTarget) this.toggleTarget.disabled = false
     try { this.element.dataset.density = localStorage.getItem("bookmarks-density") || "comfortable" } catch {}
     this.update()
   }
