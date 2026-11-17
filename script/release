@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# Verified release of a worktree branch into the live checkout (docs/RELEASE.md).
+#
+#   sudo script/release <branch> [--nginx]
+#
+# 1. preflight: clean trees, fast-forward only, unpushed state is fine
+# 2. production assets built in the release worktree
+# 3. online backup of all four databases, migration + smoke on a copy
+# 4. stop, fast-forward, assets, final backup, migrate with a dedicated tmp,
+#    verify the schema version, start, local health
+# 5. optional: install the project's Nginx files (nginx -t before reload)
+# 6. public checks; on any failure after the stop, code is rolled back and
+#    the service restarted (migrations are additive; data is never restored
+#    automatically).
+set -Eeuo pipefail
+
+BRANCH=${1:?usage: sudo script/release <branch> [--nginx]}
+NGINX=${2:-}
+LIVE=/home/micu/ruby_on_rails
+OWNER=micu
+SERVICE=bookmarks.service
+STORAGE=/var/lib/bookmarks/storage
+ENV_FILE=/etc/bookmarks/bookmarks.env
+KEY=/etc/bookmarks/master.key
+STAMP=$(date +%Y%m%d-%H%M%S)
+BACKUP=/var/backups/bookmarks/release-$STAMP
+CHECK=/var/lib/bookmarks-release-check
+RUN_TMP=/run/bookmarks-release-tmp
+VHOST=/etc/nginx/sites-available/ruby.micutu.com
+PRIVACY=/etc/nginx/conf.d/ruby-bookmarks-privacy.conf
+
+log() { printf '\n==> %s\n' "$*"; }
+die() { printf 'release: %s\n' "$*" >&2; exit 1; }
+as_owner() { runuser -u "$OWNER" -- "$@"; }
+
+[[ $EUID -eq 0 ]] || die "run with sudo"
+WORK=$(as_owner git -C "$LIVE" worktree list --porcelain |
+  awk -v ref="branch refs/heads/$BRANCH" '/^worktree /{dir=$2} $0==ref{print dir}')
+[[ -n $WORK && $WORK != "$LIVE" ]] || die "no separate worktree has $BRANCH checked out"
+APP_HOST=$(sed -n 's/^APP_HOST=//p' "$ENV_FILE"); APP_HOST=${APP_HOST:-ruby.micutu.com}
+PORT=$(sed -n 's/^PORT=//p' "$ENV_FILE"); PORT=${PORT:-3000}
+
+log "Preflight"
+for tree in "$LIVE" "$WORK"; do
+  [[ -z $(as_owner git -C "$tree" status --porcelain --untracked-files=no) ]] || die "uncommitted changes in $tree"
+done
+as_owner git -C "$LIVE" merge-base --is-ancestor HEAD "$BRANCH" || die "main cannot fast-forward to $BRANCH"
+PREV=$(as_owner git -C "$LIVE" rev-parse HEAD)
+TARGET=$(as_owner git -C "$LIVE" rev-parse "$BRANCH")
+[[ $PREV != "$TARGET" ]] || die "nothing to release"
+EXPECTED=$(as_owner git -C "$LIVE" ls-tree --name-only "$TARGET" db/migrate/ | sed -n 's|.*/\([0-9]\{14\}\)_.*|\1|p' | sort | tail -1)
+echo "live $(cut -c1-7 <<<"$PREV") -> $(cut -c1-7 <<<"$TARGET"), schema $EXPECTED"
+
+snapshot() {
+  python3 -I - "$1" <<'PY'
+import os, sqlite3, sys
+from pathlib import Path
+source, target = Path('/var/lib/bookmarks/storage'), Path(sys.argv[1])
+target.mkdir(mode=0o700, parents=True, exist_ok=False)
+for name in ('production.sqlite3', 'production_cache.sqlite3', 'production_queue.sqlite3', 'production_cable.sqlite3'):
+    with sqlite3.connect(f'file:{source/name}?mode=ro', uri=True, timeout=30) as origin, sqlite3.connect(target/name) as copy:
+        origin.backup(copy)
+    os.chmod(target/name, 0o600)
+    with sqlite3.connect(f'file:{target/name}?mode=ro', uri=True) as db:
+        if db.execute('PRAGMA integrity_check').fetchall() != [('ok',)] or db.execute('PRAGMA foreign_key_check').fetchone():
+            sys.exit(f'integrity check failed: {name}')
+print(f'backed up 4 databases to {target}')
+PY
+}
+
+# Runs Rails as the service user with the production layout of one checkout.
+rails_unit() {
+  local name=$1 source=$2 storage=$3 tmp=$4; shift 4
+  local binds=(-p BindReadOnlyPaths="$LIVE")
+  if [[ $source != "$LIVE" ]]; then binds+=(-p BindReadOnlyPaths="$source"); fi
+  systemd-run --unit="bookmarks-$name-$STAMP" --wait --pipe --collect --quiet \
+    -p User=bookmarksapp -p Group=bookmarksapp -p UMask=0077 \
+    -p WorkingDirectory="$source" -p EnvironmentFile="$ENV_FILE" \
+    -p Environment=RAILS_ENV=production -p Environment=HOME=/var/lib/bookmarks "$@" \
+    -p ProtectHome=tmpfs -p ProtectSystem=strict -p PrivateTmp=yes -p NoNewPrivileges=yes -p PrivateNetwork=yes \
+    "${binds[@]}" \
+    -p BindPaths="$storage:$source/storage" -p BindPaths="$tmp:$source/tmp" \
+    -p BindReadOnlyPaths="$KEY:$source/config/master.key" \
+    /bin/bash -c "$RAILS_COMMAND"
+}
+
+schema_version() {
+  sqlite3 -readonly "$1/production.sqlite3" "SELECT max(version) FROM schema_migrations"
+}
+
+log "Production assets in $WORK"
+(cd "$WORK" && as_owner env RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/rails assets:precompile >/dev/null)
+
+log "Rehearsal on a copy of the live databases"
+snapshot "$BACKUP/rehearsal"
+rm -rf "$CHECK"
+install -d -o bookmarksapp -g bookmarksapp -m 0700 "$CHECK" "$CHECK/storage" "$CHECK/tmp"
+cp "$BACKUP"/rehearsal/*.sqlite3 "$CHECK/storage/"
+touch "$CHECK/storage/.release-check"
+chown -R bookmarksapp:bookmarksapp "$CHECK"
+RAILS_COMMAND='bin/rails db:migrate && bin/rails runner --skip-executor script/production_smoke.rb' \
+  rails_unit rehearsal "$WORK" "$CHECK/storage" "$CHECK/tmp" -p Environment=BOOKMARKS_ISOLATED_SMOKE=1 \
+  >"$BACKUP/rehearsal.log" 2>&1 || { tail -40 "$BACKUP/rehearsal.log"; die "rehearsal failed (log: $BACKUP/rehearsal.log)"; }
+grep -q '^Production-mode smoke passed' "$BACKUP/rehearsal.log" || die "smoke did not report success"
+[[ $(schema_version "$CHECK/storage") == "$EXPECTED" ]] || die "rehearsal schema is not $EXPECTED"
+grep '^Production-mode smoke passed' "$BACKUP/rehearsal.log"
+rm -rf "$CHECK" "$BACKUP/rehearsal"
+
+health() {
+  for _ in $(seq 1 45); do
+    [[ $(curl -s -o /dev/null -w '%{http_code}' -H "Host: $APP_HOST" -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$PORT/up") == 200 ]] && return 0
+    sleep 1
+  done
+  return 1
+}
+
+rollback() {
+  local status=$?
+  trap - ERR
+  echo "release: failed after stopping the service; restoring source $PREV" >&2
+  as_owner git -C "$LIVE" reset --keep "$PREV" || true
+  (cd "$LIVE" && as_owner env RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/rails assets:precompile >/dev/null) || true
+  rm -rf "$RUN_TMP"
+  systemctl start "$SERVICE" && health && echo "previous release is serving again" >&2
+  echo "database backup: $BACKUP/final (not restored automatically)" >&2
+  exit "$status"
+}
+
+log "Live release"
+systemctl stop "$SERVICE"
+trap rollback ERR
+as_owner git -C "$LIVE" merge --ff-only --quiet "$BRANCH"
+(cd "$LIVE" && as_owner env RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/rails assets:precompile >/dev/null)
+snapshot "$BACKUP/final"
+# The service's RuntimeDirectory disappears while it is stopped.
+install -d -o bookmarksapp -g bookmarksapp -m 0700 "$RUN_TMP"
+RAILS_COMMAND='bin/rails db:migrate' rails_unit migrate "$LIVE" "$STORAGE" "$RUN_TMP" >"$BACKUP/migrate.log" 2>&1
+rm -rf "$RUN_TMP"
+[[ $(schema_version "$STORAGE") == "$EXPECTED" ]] || { cat "$BACKUP/migrate.log"; false; }
+[[ -z $(sqlite3 -readonly "$STORAGE/production.sqlite3" 'PRAGMA foreign_key_check') ]]
+systemctl start "$SERVICE"
+health
+trap - ERR
+echo "serving $(cut -c1-7 <<<"$TARGET") with schema $EXPECTED"
+
+if [[ $NGINX == --nginx ]]; then
+  log "Nginx"
+  cp -p "$VHOST" "$BACKUP/vhost.conf"; cp -p "$PRIVACY" "$BACKUP/privacy.conf"
+  install -o root -g root -m 0644 "$LIVE/deploy/nginx/ruby.micutu.com.conf" "$VHOST"
+  install -o root -g root -m 0644 "$LIVE/deploy/nginx/ruby-bookmarks-privacy.conf" "$PRIVACY"
+  if nginx -t 2>"$BACKUP/nginx-test.log"; then
+    systemctl reload nginx
+  else
+    cp -p "$BACKUP/vhost.conf" "$VHOST"; cp -p "$BACKUP/privacy.conf" "$PRIVACY"
+    cat "$BACKUP/nginx-test.log"; die "nginx -t failed; previous configuration restored, not reloaded"
+  fi
+fi
+
+log "Public checks"
+sleep 2
+for path in /up /session/new /about /robots.txt /sitemap.xml; do
+  code=$(curl -s -o /dev/null -w '%{http_code}' "https://$APP_HOST$path")
+  printf '%-14s %s\n' "$path" "$code"; [[ $code == 200 ]] || die "public $path returned $code"
+done
+[[ $(curl -s -o /dev/null -w '%{http_code}' "https://$APP_HOST/api/v1/bookmarks") == 401 ]] || die "API is reachable without a key"
+headers=$(curl -sI "https://$APP_HOST/session/new")
+for header in content-security-policy strict-transport-security referrer-policy; do
+  [[ $(grep -ci "^$header:" <<<"$headers") == 1 ]] || die "expected exactly one $header header"
+done
+grep -qi '^set-cookie:.*secure' <<<"$headers" || die "session cookie is not Secure"
+pgrep -u bookmarksapp -f solid-queue-worker >/dev/null || die "Solid Queue worker is not running"
+echo "release $STAMP complete; backup: $BACKUP/final"

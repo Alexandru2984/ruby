@@ -6,6 +6,24 @@ inside the service; persistent storage is bind-mounted from
 production key from `/etc/bookmarks/master.key`. Running development/test
 commands outside that namespace does not access the live database.
 
+## Automated release
+
+After `bin/ci` passes in the release worktree and its branch is committed:
+
+```bash
+sudo script/release <branch>          # code + migrations
+sudo script/release <branch> --nginx  # also install deploy/nginx/* (nginx -t first)
+```
+
+The script implements the procedure below: preflight (clean trees,
+fast-forward only), production assets, online backup, migration and smoke on an
+isolated copy, then stop → fast-forward → assets → final backup → migrate with a
+dedicated tmp directory → verify the expected schema version and foreign keys →
+start → health. Any failure after the stop restores the previous source and
+restarts it (data is never restored automatically). It finishes with public
+checks for status codes, single CSP/HSTS/Referrer-Policy headers, Secure cookies
+and a running queue worker. Logs and backups: `/var/backups/bookmarks/release-*`.
+
 ## Verified release procedure
 
 1. Run `CHROME_NO_SANDBOX=1 PARALLEL_WORKERS=2 bin/ci` on this VPS; omit
