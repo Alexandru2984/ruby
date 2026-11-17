@@ -74,3 +74,19 @@ browser scenarios (51 assertions), style and security scans. Production-mode
 smoke and production assets passed. The application changes are in local Git
 commits using the owner's existing author/committer identity; no co-author
 trailers or remote push were added.
+
+## API credential activation — 2026-11-17, 07:05 Europe/Bucharest
+
+The isolated source branch was merged by fast-forward with the old service
+stopped. All four databases were consistently backed up and integrity-checked
+before the one-way credential migration, then the new service was started.
+Existing credential digests matched the final pre-migration backup; legacy
+plaintext fields are empty and foreign keys valid. Public checks and background
+workers are healthy. No Nginx changes were needed for this release.
+
+Backup: `/var/backups/bookmarks/release-20261117-api-final` (root-only).
+The previous source is `936d47b`. Local CI: 198 tests / 769 assertions and five
+browser scenarios / 61 assertions, all passing, plus security/style scans.
+See [API_CREDENTIALS.md](API_CREDENTIALS.md) before rollback: an earlier
+plaintext-only authenticator cannot authenticate the migrated digests.
+The rehearsal storage copy was removed. No push was performed.

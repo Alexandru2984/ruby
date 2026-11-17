@@ -59,3 +59,26 @@ explicit decision about data loss.
 See [the product roadmap](PRODUCT_PLAN.md) for MFA and other remaining work.
 References: [OWASP REST security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html)
 and [cryptographic storage](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html).
+
+## Activation receipt
+
+Activated on 2026-11-17 at approximately 07:05 Europe/Bucharest. The source
+was prepared and checked in a separate worktree, then merged locally after
+stopping the old web/worker service. The four-database backup taken with all
+service writers stopped is under
+`/var/backups/bookmarks/release-20261117-api-final` (root-only); the previous
+source is `936d47b`. The earlier rehearsal backup remains separately restricted.
+
+Verification passed: 198 unit/integration/migration tests (769 assertions),
+five browser scenarios (61 assertions), lint, updated dependency audit and
+Brakeman. Production assets compiled. On the isolated production-mode copy,
+old digests matched, the cleared legacy field was checked, and the authenticated
+smoke covered key issuance, one-time display and rejection of read-only writes.
+
+After live migration, hashes of the backed-up legacy values exactly matched
+the migrated credential rows; all old plaintext fields were null and foreign
+key checks passed. No credentials or account contents were printed. Health,
+login, about and unauthorized API checks passed on the public domain, with
+Secure cookies, nonce CSP, no-store and no-referrer intact. The background
+supervisor/workers are present. The rehearsal copy was removed. No push or
+remote GitHub CI run was performed.

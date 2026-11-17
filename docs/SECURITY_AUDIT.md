@@ -79,9 +79,11 @@ remains separate from the corrected Resolv dependency.
 
 ## Remaining work and limits
 
-1. **Credential storage:** existing API bearer tokens are still stored as
-   plaintext in the database and displayed in settings. Migrate to hashed,
-   scoped credentials with one-time display and planned legacy rotation.
+1. **Credential storage — resolved in the follow-up release:** API credentials
+   are now hashed, named, scoped, individually rotatable/revocable and optionally
+   expiring, with one-time display and password-confirmed issuance. Legacy
+   bearer values were preserved through digest migration. See
+   [API_CREDENTIALS.md](API_CREDENTIALS.md); older backups remain restricted.
 2. **Account assurance:** add passkeys/MFA, optional verified email and step-up
    authentication for credential/sharing administration. SMTP delivery was not
    tested against a real recipient.
@@ -131,3 +133,20 @@ historical blob.
 - The Solid Queue supervisor/worker processes are present after restart.
   The isolated check copy was removed; the root-only release backup remains.
 - No push was performed. Remote GitHub CI has not been run for these commits.
+
+## Credential follow-up verification
+
+The 07:05 release on 2026-11-17 resolved plaintext credential storage in the
+active database. The old column remains null and is ignored by User. New
+accounts do not receive automatic keys. Read-only credentials are checked
+before API mutation actions; all credentials share the account rate limit.
+The one-time reveal page has no analytics and restricts scripts/connects to
+self. Password resets/changes revoke all keys, not just one legacy value.
+
+Local CI passed 198 unit/integration/migration tests and five browser scenarios.
+The migration was rehearsed against a separate production database copy and
+verified against a fresh pre-stop backup after live activation. Rollback cannot
+reconstruct plaintext and must retain digest-aware authentication. Narrow
+header overflow was also corrected with stricter 320–1440 px browser checks.
+MFA/passkeys, off-host backup/restore drills and the other limits above remain
+follow-up work; this release does not claim to complete those controls.
