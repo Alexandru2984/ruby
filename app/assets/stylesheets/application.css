@@ -27,3 +27,9 @@ kbd { display: inline-block; border: 1px solid #a1a1aa66; border-bottom-width: 2
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+.menu-icon { display: none; }
+@media (max-width: 359px) {
+  .menu-text { display: none; }
+  .menu-icon { display: block; }
+}

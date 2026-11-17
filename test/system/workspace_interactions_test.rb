@@ -67,10 +67,11 @@ class WorkspaceInteractionsTest < ApplicationSystemTestCase
 
   private
     def viewport(width)
-      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: true)
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
     end
 
     def assert_no_overflow
-      assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Horizontal overflow on #{page.current_path} at #{page.evaluate_script('window.innerWidth')}px"
+      overflow = page.evaluate_script("Array.from(document.querySelectorAll('body *')).filter(node => node.getBoundingClientRect().right > innerWidth + 1).slice(0, 20).map(node => ({tag: node.tagName, id: node.id, css: String(node.className), right: node.getBoundingClientRect().right, width: node.getBoundingClientRect().width}))")
+      assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "#{overflow.inspect} " + "Horizontal overflow on #{page.current_path} at #{page.evaluate_script('window.innerWidth')}px"
     end
 end

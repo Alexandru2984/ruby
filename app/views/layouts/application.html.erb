@@ -21,7 +21,7 @@
     <link rel="icon" href="/bookmark.svg" type="image/svg+xml">
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
-    <% unless controller_name.in?(%w[settings passwords shared_bookmarks]) %>
+    <% if Rails.env.production? && !controller_name.in?(%w[settings passwords shared_bookmarks api_tokens]) %>
       <script defer src="https://analytics.micutu.com/script.js" data-website-id="e0e6f3ef-739a-4c5c-9d13-e7c48bba8a80"></script>
     <% end %>
   </head>
@@ -30,8 +30,8 @@
         data-controller="theme shortcuts" data-shortcuts-new-url-value="<%= new_bookmark_path %>" data-action="keydown@window->shortcuts#keydown">
     <a href="#main-content" class="skip-link">Skip to content</a>
     <header class="sticky top-0 z-20 border-b border-zinc-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur">
-      <div class="mx-auto max-w-6xl px-4 sm:px-6 min-h-18 flex items-center justify-between gap-3">
-        <%= link_to root_path, class: "flex shrink-0 items-center gap-2.5 font-bold text-lg tracking-tight", aria: { label: "Bookmarks home" } do %>
+      <div class="mx-auto max-w-6xl px-4 sm:px-6 min-h-18 flex items-center justify-between gap-2">
+        <%= link_to root_path, class: "flex shrink-0 items-center gap-2.5 font-bold text-base sm:text-lg tracking-tight", aria: { label: "Bookmarks home" } do %>
           <span class="inline-flex size-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm" aria-hidden="true">
             <svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M4 2h10a1 1 0 0 1 1 1v14l-6-4-6 4V3a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
           </span>
@@ -39,7 +39,7 @@
         <% end %>
 
         <div class="flex items-center gap-2">
-          <nav class="hidden md:flex items-center gap-1 text-sm" aria-label="Main navigation">
+          <nav class="hidden lg:flex items-center gap-1 text-sm" aria-label="Main navigation">
             <% if authenticated? %>
               <% [["Library", bookmarks_path], ["Stats", stats_path], ["Import", new_import_path], ["Settings", settings_path]].each do |label, path| %>
                 <%= link_to label, path, aria: { current: current_page?(path) ? "page" : nil }, class: "nav-link" %>
@@ -55,7 +55,7 @@
             <option value="system">Auto</option><option value="light">Light</option><option value="dark">Dark</option>
           </select>
           <details class="relative" data-controller="navigation" data-action="click@window->navigation#outside keydown.esc@window->navigation#close turbo:before-cache@document->navigation#close">
-            <summary class="nav-link cursor-pointer list-none text-sm" aria-label="Open navigation menu">Menu <span aria-hidden="true">⌄</span></summary>
+            <summary class="nav-link cursor-pointer list-none text-sm" aria-label="Open navigation menu"><span class="menu-text">Menu <span aria-hidden="true">⌄</span></span><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></summary>
             <nav class="absolute right-0 top-full mt-3 w-56 rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-2 shadow-xl text-sm" aria-label="More navigation">
               <% if authenticated? %>
                 <% [["Library", bookmarks_path], ["New bookmark", new_bookmark_path], ["Stats", stats_path], ["Import", new_import_path], ["Settings", settings_path]].each do |label, path| %>
