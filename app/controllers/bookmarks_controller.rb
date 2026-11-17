@@ -1,5 +1,7 @@
 class BookmarksController < ApplicationController
   before_action :set_bookmark, only: %i[ show edit update destroy visit toggle_favorite archive unarchive ]
+  rate_limit to: 30, within: 1.minute, only: :create, by: -> { Current.user.id },
+             with: -> { head :too_many_requests }
 
   # GET /bookmarks or /bookmarks.json
   def index
@@ -71,6 +73,9 @@ class BookmarksController < ApplicationController
 
   # POST /bookmarks/bulk — applies one action to all selected bookmarks.
   def bulk
+    if !params[:ids].nil? && (!params[:ids].is_a?(Array) || params[:ids].size > 100)
+      return redirect_to bookmarks_path, alert: "Select at most 100 bookmarks at a time.", status: :see_other
+    end
     selected = Current.user.bookmarks.where(id: Array(params[:ids]))
 
     if selected.none?

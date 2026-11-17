@@ -5,17 +5,13 @@
            class="mt-2 size-4 shrink-0 accent-blue-600 cursor-pointer">
   <% end %>
   <div class="shrink-0 mt-0.5">
-    <% if bookmark.favicon_url.present? %>
-      <img src="<%= bookmark.favicon_url %>" alt="" width="32" height="32" loading="lazy" class="w-8 h-8 rounded" onerror="this.style.display='none'">
-    <% else %>
-      <div class="w-8 h-8 rounded bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 flex items-center justify-center font-bold uppercase" aria-hidden="true"><%= bookmark.display_title.first %></div>
-    <% end %>
+    <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 flex items-center justify-center font-bold uppercase" aria-hidden="true"><%= bookmark.display_title.first %></div>
   </div>
 
   <div class="flex-1 min-w-0">
     <div class="flex items-start justify-between gap-3">
       <h2 class="font-semibold text-lg leading-snug break-words">
-        <%= link_to bookmark.display_title, visit_bookmark_path(bookmark), target: "_blank", rel: "noopener", class: "hover:text-blue-600 dark:hover:text-blue-400" %>
+        <%= link_to bookmark.display_title, visit_bookmark_path(bookmark), target: "_blank", rel: "noopener noreferrer", class: "hover:text-blue-600 dark:hover:text-blue-400" %>
       </h2>
       <%= button_to toggle_favorite_bookmark_path(bookmark), method: :patch, form_class: "shrink-0",
             class: "cursor-pointer text-xl leading-none #{bookmark.favorite? ? "text-amber-400 hover:text-amber-500" : "text-zinc-300 dark:text-zinc-600 hover:text-amber-400"}",

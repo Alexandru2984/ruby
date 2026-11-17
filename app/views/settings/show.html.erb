@@ -28,7 +28,7 @@
       opens a prefilled "save bookmark" window.
     </p>
     <p class="mt-4">
-      <a href="<%= bookmarklet_javascript %>" class="<%= button_classes(:primary) %>" onclick="return false" title="Drag me to your bookmarks bar">🔖 Save to Bookmarks</a>
+      <a href="<%= bookmarklet_javascript %>" class="<%= button_classes(:primary) %>" data-controller="bookmarklet" data-action="click->bookmarklet#prevent" title="Drag me to your bookmarks bar">🔖 Save to Bookmarks</a>
     </p>
   </section>
 

@@ -30,23 +30,30 @@ module Authentication
     end
 
     def request_authentication
-      session[:return_to_after_authenticating] = request.url
+      session[:return_to_after_authenticating] = request.fullpath if request.get? || request.head?
       redirect_to new_session_path
     end
 
     def after_authentication_url
-      session.delete(:return_to_after_authenticating) || root_url
+      destination = session.delete(:return_to_after_authenticating)
+      destination&.start_with?("/") && !destination.start_with?("//") ? destination : root_url
     end
 
     def start_new_session_for(user)
+      destination = session.delete(:return_to_after_authenticating)
+      reset_session
+      session[:return_to_after_authenticating] = destination if destination
+      Current.session&.destroy!
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
-        cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
+        cookies.signed[:session_id] = { value: session.id, expires: 30.days.from_now, httponly: true, same_site: :lax, secure: Rails.env.production? }
       end
     end
 
     def terminate_session
       Current.session.destroy
+      Current.session = nil
+      reset_session
       cookies.delete(:session_id)
     end
 end

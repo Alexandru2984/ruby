@@ -105,3 +105,18 @@ class UrlMetadataTest < ActiveSupport::TestCase
     assert_nil UrlMetadata.fetch("http://192.168.0.1:8080/router")
   end
 end
+
+class UrlMetadataTest
+  test "special IPv6 transition networks and non-global addresses are blocked" do
+    %w[64:ff9b:1::1 2001::1 2002:7f00:1:: 100::1 fec0::1 3fff::1].each do |address|
+      # 3fff::/20 is documentation space and must not be contacted.
+      assert UrlMetadata.blocked_host?(address), address
+    end
+  end
+
+  test "background fetch refuses credentials and non-web ports" do
+    assert_nil UrlMetadata.fetch("http://1.1.1.1:22/admin")
+    assert_nil UrlMetadata.fetch("https://user:password@1.1.1.1/")
+    assert_not LinkChecker.check("http://1.1.1.1:6379/").ok?
+  end
+end

@@ -17,6 +17,7 @@ class UrlMetadata
   MAX_BODY_BYTES = 512 * 1024
   OPEN_TIMEOUT = 5
   READ_TIMEOUT = 5
+  REQUEST_TIMEOUT = 20
   BLOCKED_NETWORKS = %w[
     0.0.0.0/8
     10.0.0.0/8
@@ -26,6 +27,7 @@ class UrlMetadata
     172.16.0.0/12
     192.0.0.0/24
     192.0.2.0/24
+    192.88.99.0/24
     192.168.0.0/16
     198.18.0.0/15
     198.51.100.0/24
@@ -38,6 +40,9 @@ class UrlMetadata
     64:ff9b::/96
     100::/64
     2001:db8::/32
+    2001::/23
+    2002::/16
+    3fff::/20
     fc00::/7
     fe80::/10
     ff00::/8
@@ -47,11 +52,17 @@ class UrlMetadata
     # Returns a Result, or nil when the URL can't or shouldn't be summarized
     # (blocked host, non-HTML content, HTTP error status).
     def fetch(url)
-      response, final_uri = get_following_redirects(url)
-      return nil unless response.is_a?(Net::HTTPSuccess)
-      return nil unless response["Content-Type"].to_s.match?(%r{\btext/html\b}i)
+      Timeout.timeout(REQUEST_TIMEOUT) do
+        response, final_uri = get_following_redirects(url)
+        return nil unless response.is_a?(Net::HTTPSuccess)
+        return nil unless response["Content-Type"].to_s.match?(%r{\btext/html\b}i)
 
-      parse(read_capped_body(response), final_uri)
+        parse(response.body.to_s, final_uri)
+      end
+    rescue BoundedHttp::BodyTooLarge
+      nil
+    rescue Timeout::Error
+      raise FetchError, "Metadata request deadline exceeded"
     end
 
     def parse(html, base_uri)
@@ -69,24 +80,30 @@ class UrlMetadata
       return if host.blank?
 
       normalized_host = host.delete_prefix("[").delete_suffix("]")
-      addresses = ip_literal?(normalized_host) ? [ IPAddr.new(normalized_host) ] :
-        Resolv.getaddresses(normalized_host).map { |ip| IPAddr.new(ip) }
+      addresses = Timeout.timeout(OPEN_TIMEOUT) do
+        ip_literal?(normalized_host) ? [ IPAddr.new(normalized_host) ] :
+          Resolv.getaddresses(normalized_host).map { |ip| IPAddr.new(ip) }
+      end
 
       return if addresses.empty? || addresses.any? { |address| blocked_address?(address) }
 
       addresses.first.to_s
-    rescue IPAddr::InvalidAddressError, Resolv::ResolvError
+    rescue IPAddr::InvalidAddressError, Resolv::ResolvError, Timeout::Error
       nil
     end
 
     def blocked_host?(host) = resolve_public_address(host).nil?
+
+    def web_uri?(uri)
+      uri.is_a?(URI::HTTP) && uri.host.present? && uri.userinfo.nil? && [ 80, 443 ].include?(uri.port)
+    end
 
     private
       def get_following_redirects(url)
         uri = URI.parse(url)
 
         (MAX_REDIRECTS + 1).times do
-          return nil unless uri.is_a?(URI::HTTP)
+          return nil unless web_uri?(uri)
           address = resolve_public_address(uri.host)
           return nil unless address
 
@@ -109,25 +126,9 @@ class UrlMetadata
       end
 
       def perform_get(uri, address)
-        http = Net::HTTP.new(uri.host, uri.port)
-        http.ipaddr = address
-        http.use_ssl = uri.scheme == "https"
-        http.open_timeout = OPEN_TIMEOUT
-        http.read_timeout = READ_TIMEOUT
-
-        http.start do
-          request = Net::HTTP::Get.new(uri.request_uri)
-          request["User-Agent"] = "BookmarksBot/1.0 (+metadata fetch)"
-          request["Accept"] = "text/html"
-          http.request(request)
-        end
+        BoundedHttp.request(uri, address: address, max_bytes: MAX_BODY_BYTES)
       rescue Timeout::Error, SystemCallError, SocketError, OpenSSL::SSL::SSLError, EOFError, Net::ProtocolError => e
         raise FetchError, "#{uri.host}: #{e.class}"
-      end
-
-      def read_capped_body(response)
-        body = response.body.to_s
-        body.byteslice(0, MAX_BODY_BYTES) || ""
       end
 
       def favicon_from(doc, base_uri)
@@ -148,6 +149,8 @@ class UrlMetadata
       end
 
       def blocked_address?(address)
+        return true if address.ipv6? && !IPAddr.new("2000::/3").include?(address)
+
         BLOCKED_NETWORKS.any? { |network| network.include?(address) }
       end
 

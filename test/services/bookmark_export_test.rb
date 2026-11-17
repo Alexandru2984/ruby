@@ -47,3 +47,13 @@ class BookmarkExportTest < ActiveSupport::TestCase
     assert_includes html, "&lt;script&gt;"
   end
 end
+
+class BookmarkExportTest
+  test "CSV neutralizes formulas from titles descriptions and tags" do
+    @bookmark.update!(title: '=HYPERLINK("https://evil.example")', description: "\t +cmd", tag_list: "@formula")
+    row = CSV.parse(BookmarkExport.to_csv(@bookmarks), headers: true).first
+    assert row["title"].start_with?("'=")
+    assert row["description"].start_with?("'\t +")
+    assert row["tags"].start_with?("'@")
+  end
+end

@@ -15,8 +15,14 @@ class LinkChecker
 
   class << self
     def check(url)
+      Timeout.timeout(UrlMetadata::REQUEST_TIMEOUT) { check_with_deadline(url) }
+    rescue Timeout::Error
+      broken
+    end
+
+    def check_with_deadline(url)
       uri = URI.parse(url)
-      return broken unless uri.is_a?(URI::HTTP)
+      return broken unless UrlMetadata.web_uri?(uri)
       address = UrlMetadata.resolve_public_address(uri.host)
       return broken unless address
 
@@ -44,17 +50,7 @@ class LinkChecker
       end
 
       def request(uri, verb, address)
-        http = Net::HTTP.new(uri.host, uri.port)
-        http.ipaddr = address
-        http.use_ssl = uri.scheme == "https"
-        http.open_timeout = UrlMetadata::OPEN_TIMEOUT
-        http.read_timeout = UrlMetadata::READ_TIMEOUT
-
-        http.start do
-          request = verb.new(uri.request_uri)
-          request["User-Agent"] = "BookmarksBot/1.0 (+link check)"
-          http.request(request)
-        end
+        BoundedHttp.request(uri, address: address, method: verb)
       end
 
       def broken

@@ -35,7 +35,7 @@ class BookmarkExport
             bookmark.archived?,
             bookmark.visits_count,
             bookmark.created_at.iso8601
-          ]
+          ].map { |value| spreadsheet_safe(value) }
         end
       end
     end
@@ -60,6 +60,10 @@ class BookmarkExport
     end
 
     private
+      def spreadsheet_safe(value)
+        value.is_a?(String) && value.match?(/\A[\s\u0000-\u001f]*[=+@-]/) ? "'#{value}" : value
+      end
+
       def escape(text)
         CGI.escapeHTML(text.to_s)
       end

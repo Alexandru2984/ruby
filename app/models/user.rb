@@ -12,6 +12,14 @@ class User < ApplicationRecord
                             format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :password, length: { minimum: 8, maximum: 72 }, allow_nil: true
 
+  def reset_credentials(attributes)
+    transaction do
+      return false unless update(attributes.merge(api_token: nil))
+      sessions.destroy_all
+    end
+    true
+  end
+
   # Public sharing is opt-in: no token means nothing is exposed.
   def sharing_enabled?
     public_token.present?
