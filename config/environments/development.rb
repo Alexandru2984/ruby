@@ -3,6 +3,11 @@ require "active_support/core_ext/integer/time"
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
+  # Development must never read the production key that the live service
+  # bind-mounts over config/master.key; keep separate local credentials.
+  config.credentials.content_path = Rails.root.join("tmp/development-credentials.yml.enc")
+  config.credentials.key_path = Rails.root.join("tmp/development-master.key")
+
   # Make code changes take effect immediately without server restart.
   config.enable_reloading = true
 
