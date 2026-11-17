@@ -61,6 +61,34 @@ check.call(client.response.status == 200 && client.response.parsed_body["bookmar
 client.delete("/api/v1/bookmarks/#{bookmark.id}", headers: { "Authorization" => "Bearer #{raw_key}", "Accept" => "application/json" })
 check.call(client.response.status == 403 && Bookmark.exists?(bookmark.id), "Read-only API key permitted writes")
 
+client.get("/collections/new")
+client.post("/collections", params: { authenticity_token: csrf.call("/collections"), collection: { name: "Release shelf", description: "Release verification" } })
+check.call(client.response.redirect? && user.collections.exists?(name: "Release shelf"), "Collection creation failed")
+client.get("/library")
+check.call(client.response.status == 200 && client.response.body.include?("Release shelf"), "Library page failed")
+
+# Two-step sign-in: a password alone must stop at the challenge afterwards.
+client.get("/two_factor/new")
+client.post("/two_factor", params: { authenticity_token: csrf.call("/two_factor"), current_password: password })
+check.call(client.response.status == 201, "Two-step setup failed")
+setup_secret = user.reload.otp_setup_secret(user.otp_pending_session_id)
+client.post("/two_factor/verify", params: { authenticity_token: csrf.call("/two_factor/verify"), otp: ROTP::TOTP.new(setup_secret).now })
+check.call(client.response.status == 201 && user.reload.otp_enabled?, "Two-step enable failed")
+recovery_codes = Nokogiri::HTML(client.response.body).css("#recovery-codes code").map(&:text)
+check.call(recovery_codes.size == 10, "Recovery codes missing")
+client.get("/bookmarks")
+client.delete("/session", params: { authenticity_token: csrf.call("/session") })
+client.get("/session/new")
+client.post("/session", params: { email_address: user.email_address, password: password, authenticity_token: csrf.call("/session") })
+check.call(client.response.redirect? && client.response.location.include?("/login_challenge/new"), "Password alone completed a two-step sign-in")
+client.get("/bookmarks")
+check.call(client.response.redirect?, "Unverified sign-in reached the library")
+client.get("/login_challenge/new")
+client.post("/login_challenge", params: { authenticity_token: csrf.call("/login_challenge"), otp: recovery_codes.first })
+check.call(client.response.redirect? && user.reload.otp_recovery_digests.size == 9, "Recovery code sign-in failed")
+client.get("/bookmarks")
+check.call(client.response.status == 200, "Verified sign-in failed")
+
 bookmark.update!(favorite: true)
 user.enable_public_sharing!
 client.get("/shared/#{user.public_token}")
@@ -69,4 +97,4 @@ client.get("/shared/#{user.public_token}.rss")
 check.call(client.response.status == 200 && !client.response.body.include?("PRIVATE-RELEASE-NOTE"), "RSS leaked notes or failed")
 client.get("/sitemap.xml")
 check.call(client.response.status == 200 && Nokogiri::XML(client.response.body).css("loc").size == 1, "Sitemap failed")
-puts "Production-mode smoke passed: secure cookies, login, six pages, save, private notes, reading action, one-time API keys, read-only access, sharing, RSS and sitemap."
+puts "Production-mode smoke passed: secure cookies, login, six pages, save, private notes, reading action, one-time API keys, read-only access, collections, two-step sign-in with recovery code, sharing, RSS and sitemap."
