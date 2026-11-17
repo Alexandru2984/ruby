@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_17_060000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_17_143000) do
   create_table "api_tokens", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "name", null: false
@@ -44,10 +44,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_060000) do
     t.integer "visits_count", default: 0, null: false
     t.text "notes"
     t.datetime "read_at"
+    t.integer "collection_id"
+    t.index ["collection_id"], name: "index_bookmarks_on_collection_id"
     t.index ["user_id", "archived_at", "read_at"], name: "index_bookmarks_on_user_id_and_archived_at_and_read_at"
+    t.index ["user_id", "collection_id", "archived_at"], name: "index_bookmarks_on_user_id_and_collection_id_and_archived_at"
     t.index ["user_id", "created_at"], name: "index_bookmarks_on_user_id_and_created_at"
     t.index ["user_id", "url"], name: "index_bookmarks_on_user_id_and_url", unique: true
     t.index ["user_id"], name: "index_bookmarks_on_user_id"
+  end
+
+  create_table "collections", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "name", null: false, collation: "NOCASE"
+    t.text "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["id", "user_id"], name: "index_collections_on_id_and_user_id", unique: true
+    t.index ["user_id", "name"], name: "index_collections_on_user_id_and_name", unique: true
+    t.index ["user_id"], name: "index_collections_on_user_id"
+  end
+
+  create_table "saved_searches", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "collection_id"
+    t.string "name", null: false, collation: "NOCASE"
+    t.json "filters", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["collection_id"], name: "index_saved_searches_on_collection_id"
+    t.index ["user_id", "name"], name: "index_saved_searches_on_user_id_and_name", unique: true
+    t.index ["user_id"], name: "index_saved_searches_on_user_id"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -91,7 +117,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_060000) do
   end
 
   add_foreign_key "api_tokens", "users"
+  add_foreign_key "bookmarks", "collections", column: ["collection_id", "user_id"], primary_key: ["id", "user_id"]
   add_foreign_key "bookmarks", "users"
+  add_foreign_key "collections", "users"
+  add_foreign_key "saved_searches", "collections", column: ["collection_id", "user_id"], primary_key: ["id", "user_id"]
+  add_foreign_key "saved_searches", "users"
   add_foreign_key "sessions", "users"
   add_foreign_key "taggings", "bookmarks"
   add_foreign_key "taggings", "tags"

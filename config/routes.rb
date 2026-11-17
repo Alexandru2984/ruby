@@ -20,6 +20,10 @@ Rails.application.routes.draw do
     end
   end
   resource :import, only: %i[ new create ]
+  resource :library, only: :show, controller: "library"
+  resources :collections, except: :index
+  resources :saved_searches, except: :index
+  resources :tags, only: %i[ edit update destroy ]
   resource :settings, only: :show
   resource :account_password, only: :update
   resources :account_sessions, only: :destroy do

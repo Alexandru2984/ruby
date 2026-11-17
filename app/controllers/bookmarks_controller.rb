@@ -6,6 +6,8 @@ class BookmarksController < ApplicationController
   # GET /bookmarks or /bookmarks.json
   def index
     @pagy, @bookmarks = pagy(BookmarkQuery.call(Current.user, params))
+    @collections = Current.user.collections.alphabetical
+    @saved_searches = Current.user.saved_searches.order(:name)
     @counts = library_counts
     @top_tags = Current.user.tags.joins(:taggings).group(:id).order(Arel.sql("COUNT(taggings.id) DESC"), :name).limit(8)
   end
@@ -79,7 +81,7 @@ class BookmarksController < ApplicationController
     selected = Current.user.bookmarks.where(id: Array(params[:ids]))
 
     if selected.none?
-      return redirect_back fallback_location: bookmarks_path, status: :see_other, alert: "No bookmarks selected."
+      return redirect_to bookmark_return_path, status: :see_other, alert: "No bookmarks selected."
     end
 
     subject = "#{selected.count} #{"bookmark".pluralize(selected.count)}"
@@ -91,13 +93,17 @@ class BookmarksController < ApplicationController
     when "unfavorite" then selected.update_all(favorite: false, updated_at: Time.current) && "Unfavorited #{subject}."
     when "read"       then selected.update_all(read_at: Time.current, updated_at: Time.current) && "Marked #{subject} as read."
     when "unread"     then selected.update_all(read_at: nil, updated_at: Time.current) && "Moved #{subject} to your reading list."
+    when "move"
+      target = params[:target_collection_id].present? ? Current.user.collections.find(params[:target_collection_id]) : nil
+      selected.update_all(collection_id: target&.id, updated_at: Time.current)
+      "Moved #{subject}."
     when "delete"     then selected.destroy_all && "Deleted #{subject}."
     end
 
     if notice
-      redirect_back fallback_location: bookmarks_path, status: :see_other, notice: notice
+      redirect_to bookmark_return_path, status: :see_other, notice: notice
     else
-      redirect_back fallback_location: bookmarks_path, status: :see_other, alert: "Unknown bulk action."
+      redirect_to bookmark_return_path, status: :see_other, alert: "Unknown bulk action."
     end
   end
 
@@ -133,16 +139,22 @@ class BookmarksController < ApplicationController
   # PATCH /bookmarks/1/archive
   def archive
     @bookmark.archive!
-    redirect_back fallback_location: bookmarks_path, status: :see_other, notice: "Bookmark archived."
+    redirect_to bookmark_return_path, status: :see_other, notice: "Bookmark archived."
   end
 
   # PATCH /bookmarks/1/unarchive
   def unarchive
     @bookmark.unarchive!
-    redirect_back fallback_location: bookmarks_path(filter: "archived"), status: :see_other, notice: "Bookmark restored."
+    redirect_to bookmark_return_path(fallback_filter: "archived"), status: :see_other, notice: "Bookmark restored."
   end
 
   private
+    def bookmark_return_path(fallback_filter: nil)
+      options = params.permit(:q, :tag, :filter, :sort, :collection_id, :page).to_h.compact_blank
+      options["filter"] ||= fallback_filter if fallback_filter
+      bookmarks_path(options)
+    end
+
     def library_counts
       active = Current.user.bookmarks.active
       { total: active.count, unread: active.unread.count, favorites: active.favorites.count }
@@ -151,17 +163,15 @@ class BookmarksController < ApplicationController
     def render_bookmark_change
       respond_to do |format|
         format.turbo_stream do
-          removed = (params[:filter] == "favorites" && !@bookmark.favorite?) ||
-                    (params[:filter] == "unread" && @bookmark.read?) ||
-                    (params[:filter] == "read" && !@bookmark.read?)
-          if removed
-            bookmark_stream = turbo_stream.remove(@bookmark)
+          if params[:selectable] == "1"
+            @pagy, @bookmarks = pagy(BookmarkQuery.call(Current.user, params))
+            bookmark_stream = turbo_stream.replace("bookmarks-results", partial: "bookmarks/results", locals: { bookmarks: @bookmarks, pagy: @pagy })
           else
-            bookmark_stream = turbo_stream.replace(@bookmark, partial: "bookmarks/bookmark", locals: { bookmark: @bookmark, selectable: params[:selectable] == "1" })
+            bookmark_stream = turbo_stream.replace(@bookmark, partial: "bookmarks/bookmark", locals: { bookmark: @bookmark, selectable: false })
           end
           render turbo_stream: [ bookmark_stream, turbo_stream.replace("library-counts", partial: "bookmarks/counts", locals: { counts: library_counts }) ]
         end
-        format.html { redirect_back fallback_location: bookmarks_path, status: :see_other }
+        format.html { redirect_to bookmark_return_path, status: :see_other }
       end
     end
 
@@ -172,6 +182,6 @@ class BookmarksController < ApplicationController
 
     # Only allow a list of trusted parameters through.
     def bookmark_params
-      params.expect(bookmark: [ :title, :url, :description, :tag_list, :notes ])
+      params.expect(bookmark: [ :title, :url, :description, :tag_list, :notes, :collection_id ])
     end
 end

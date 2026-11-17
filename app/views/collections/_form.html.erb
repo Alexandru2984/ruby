@@ -1,0 +1,6 @@
+<%= render "shared/errors", record: @collection %>
+<%= form_with model: @collection, class: "mt-6 space-y-5" do |form| %>
+  <div><%= form.label :name, "Collection name", class: "text-sm font-medium" %><%= form.text_field :name, required: true, maxlength: 64, class: input_classes %></div>
+  <div><%= form.label :description, class: "text-sm font-medium" %><%= form.textarea :description, rows: 3, maxlength: 500, class: input_classes %></div>
+  <div class="flex flex-wrap gap-3"><%= form.submit class: button_classes(:primary) %><%= link_to "Cancel", library_path, class: button_classes(:secondary) %></div>
+<% end %>

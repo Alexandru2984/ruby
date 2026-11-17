@@ -34,6 +34,8 @@
     <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Separate tags with commas.</p>
   </div>
 
+  <div class="my-5"><%= form.label :collection_id, "Collection", class: "block text-sm font-medium" %><%= form.collection_select :collection_id, Current.user.collections.alphabetical, :id, :name, { include_blank: "Unfiled" }, class: input_classes %><p class="mt-1 text-xs text-zinc-500"><%= link_to "Manage collections", library_path(anchor: "collections"), class: "underline" %></p></div>
+
   <div class="my-5">
     <%= form.label :notes, "Private notes", class: "block text-sm font-medium" %>
     <%= form.textarea :notes, rows: 5, maxlength: 10000, placeholder: "Your takeaways, ideas, or next steps…", class: input_classes(errored: bookmark.errors[:notes].any?) %>

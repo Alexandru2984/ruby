@@ -52,7 +52,8 @@ class ReadingWorkspaceTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'name="ids[]"'
     patch toggle_read_bookmark_path(@bookmark), params: { filter: "unread", selectable: "1" }, as: :turbo_stream
     assert_response :success
-    assert_includes response.body, 'action="remove"'
+    assert_includes response.body, 'target="bookmarks-results"'
+    assert_includes response.body, "Nothing matches those filters"
   end
 
   test "rediscovery chooses only current account active bookmarks" do

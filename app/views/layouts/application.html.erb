@@ -41,7 +41,7 @@
         <div class="flex items-center gap-2">
           <nav class="hidden lg:flex items-center gap-1 text-sm" aria-label="Main navigation">
             <% if authenticated? %>
-              <% [["Library", bookmarks_path], ["Stats", stats_path], ["Import", new_import_path], ["Settings", settings_path]].each do |label, path| %>
+              <% [["Library", bookmarks_path], ["Organize", library_path], ["Stats", stats_path], ["Import", new_import_path], ["Settings", settings_path]].each do |label, path| %>
                 <%= link_to label, path, aria: { current: current_page?(path) ? "page" : nil }, class: "nav-link" %>
               <% end %>
               <%= link_to "New bookmark", new_bookmark_path, class: "ml-2 rounded-lg px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold" %>
@@ -58,7 +58,7 @@
             <summary class="nav-link cursor-pointer list-none text-sm" aria-label="Open navigation menu"><span class="menu-text">Menu <span aria-hidden="true">⌄</span></span><svg class="menu-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></summary>
             <nav class="absolute right-0 top-full mt-3 w-56 rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-2 shadow-xl text-sm" aria-label="More navigation">
               <% if authenticated? %>
-                <% [["Library", bookmarks_path], ["New bookmark", new_bookmark_path], ["Stats", stats_path], ["Import", new_import_path], ["Settings", settings_path]].each do |label, path| %>
+                <% [["Library", bookmarks_path], ["New bookmark", new_bookmark_path], ["Organize", library_path], ["Stats", stats_path], ["Import", new_import_path], ["Settings", settings_path]].each do |label, path| %>
                   <%= link_to label, path, class: "nav-link flex", data: { action: "navigation#close" } %>
                 <% end %>
                 <button type="button" data-action="shortcuts#show navigation#close" class="nav-link w-full text-left">Keyboard shortcuts <kbd>?</kbd></button>

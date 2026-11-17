@@ -22,6 +22,7 @@ export default class extends Controller {
     this.selectedIds = new Set(selected.map((checkbox) => checkbox.value))
     this.barTarget.hidden = selected.length === 0
     this.countTarget.textContent = selected.length
+    if (this.hasToggleTarget) this.toggleTarget.disabled = this.checkboxTargets.length === 0
     if (this.hasToggleTarget) this.toggleTarget.setAttribute("aria-pressed", String(this.checkboxTargets.length > 0 && selected.length === this.checkboxTargets.length))
   }
 

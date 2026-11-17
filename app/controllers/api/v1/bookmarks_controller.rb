@@ -49,7 +49,7 @@ module Api
         end
 
         def bookmark_params
-          attributes = params.expect(bookmark: [ :url, :title, :description, :tag_list, :favorite, :notes, :read ])
+          attributes = params.expect(bookmark: [ :url, :title, :description, :tag_list, :favorite, :notes, :read, :collection_id ])
           if attributes.key?(:read)
             attributes[:read_at] = ActiveModel::Type::Boolean.new.cast(attributes.delete(:read)) ? Time.current : nil
           end
@@ -63,6 +63,7 @@ module Api
             url: bookmark.url,
             description: bookmark.description,
             notes: bookmark.notes,
+            collection: bookmark.collection && { id: bookmark.collection.id, name: bookmark.collection.name },
             read: bookmark.read?,
             read_at: bookmark.read_at&.iso8601,
             link_status: bookmark.link_status,

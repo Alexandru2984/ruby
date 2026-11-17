@@ -4,7 +4,11 @@ class BookmarkQuery
   SORTS = { "newest" => "Newest", "oldest" => "Oldest", "title" => "Title", "most_visited" => "Most visited", "recently_visited" => "Recently visited" }.freeze
 
   def self.call(user, params)
-    scope = user.bookmarks.includes(:tags)
+    scope = user.bookmarks.includes(:tags, :collection)
+    if params[:collection_id].present?
+      collection = user.collections.find(params[:collection_id])
+      scope = scope.where(collection: collection)
+    end
     scope = case params[:filter]
     when "all"       then scope
     when "archived"  then scope.archived

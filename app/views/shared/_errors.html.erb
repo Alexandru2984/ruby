@@ -1,0 +1,1 @@
+<% if record.errors.any? %><div role="alert" class="my-5 rounded-xl bg-red-50 dark:bg-red-950 p-4 text-sm text-red-700 dark:text-red-300"><ul class="list-disc pl-5"><% record.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div><% end %>

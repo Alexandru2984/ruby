@@ -2,6 +2,7 @@ class Bookmark < ApplicationRecord
   MAX_TAGS = 20
 
   belongs_to :user
+  belongs_to :collection, optional: true
   has_many :taggings, dependent: :destroy
   has_many :tags, through: :taggings
 
@@ -27,6 +28,7 @@ class Bookmark < ApplicationRecord
   validates :notes, length: { maximum: 10_000 }
   validate :url_must_be_http
   validate :tag_list_within_limits
+  validate :owned_collection
 
   before_save :apply_tag_list
   after_commit -> { Tag.prune_orphaned(user) }, on: %i[ update destroy ]
@@ -111,6 +113,10 @@ class Bookmark < ApplicationRecord
   end
 
   private
+    def owned_collection
+      errors.add(:collection, "must belong to your account") if (collection_id.present? && collection.nil?) || (collection && collection.user_id != user_id)
+    end
+
     def parsed_tag_names
       @tag_list.to_s.split(",").map { |name| Tag.normalize_value_for(:name, name) }.reject(&:blank?).uniq
     end

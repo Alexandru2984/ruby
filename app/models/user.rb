@@ -2,6 +2,8 @@ class User < ApplicationRecord
   has_secure_password
   self.ignored_columns += [ "api_token" ]
   has_many :api_tokens, dependent: :destroy
+  has_many :saved_searches, dependent: :destroy
+  has_many :collections, dependent: :destroy
   has_many :sessions, dependent: :destroy
   has_many :bookmarks, dependent: :destroy
   has_many :tags, dependent: :destroy

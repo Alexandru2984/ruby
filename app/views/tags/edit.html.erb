@@ -1,0 +1,4 @@
+<% content_for :title, "Rename or merge tag" %>
+<div class="mx-auto max-w-xl"><h1 class="text-3xl font-bold">Rename or merge tag</h1><p class="mt-4 text-sm text-zinc-500">Choose a new name, or enter an existing tag to combine both labels. Saved views using the old tag will follow the new name.</p>
+<%= render "shared/errors", record: @tag %>
+<%= form_with model: @tag, class: "mt-6 space-y-5" do |form| %><div><%= form.label :name, "Tag name" %><%= form.text_field :name, required: true, maxlength: 40, class: input_classes %></div><div class="flex flex-wrap gap-3"><%= form.submit "Save tag", class: button_classes(:primary) %><%= link_to "Cancel", library_path(anchor: "tags"), class: button_classes(:secondary) %></div><% end %></div>
