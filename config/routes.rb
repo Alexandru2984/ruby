@@ -16,6 +16,10 @@ Rails.application.routes.draw do
   end
   resource :import, only: %i[ new create ]
   resource :settings, only: :show
+  resource :account_password, only: :update
+  resources :account_sessions, only: :destroy do
+    delete :others, on: :collection
+  end
   resource :stats, only: :show, controller: "stats"
   resource :api_token, only: %i[ create destroy ]
   resource :public_share, only: %i[ create destroy ]

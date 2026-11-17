@@ -26,7 +26,7 @@ module Authentication
     end
 
     def find_session_by_cookie
-      Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+      Session.active.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
     end
 
     def request_authentication
@@ -46,7 +46,7 @@ module Authentication
       Current.session&.destroy!
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
-        cookies.signed[:session_id] = { value: session.id, expires: 30.days.from_now, httponly: true, same_site: :lax, secure: Rails.env.production? }
+        cookies.signed[:session_id] = { value: session.id, expires: Session::LIFETIME.from_now, httponly: true, same_site: :lax, secure: Rails.env.production? }
       end
     end
 

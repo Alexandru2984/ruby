@@ -21,6 +21,35 @@
     </dl>
   </section>
 
+  <section class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="password-heading">
+    <h2 id="password-heading" class="font-semibold text-lg">Change password</h2>
+    <p class="mt-2 text-sm text-zinc-500">Changing your password also revokes other sessions and API access.</p>
+    <%= form_with url: account_password_path, method: :patch, scope: :account_password, class: "mt-4 space-y-4" do |form| %>
+      <div><%= form.label :current_password, "Current password" %><%= form.password_field :current_password, required: true, autocomplete: "current-password", class: input_classes %></div>
+      <div><%= form.label :password, "New password" %><%= form.password_field :password, required: true, minlength: 8, autocomplete: "new-password", class: input_classes %></div>
+      <div><%= form.label :password_confirmation, "Confirm new password" %><%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", class: input_classes %></div>
+      <%= form.submit "Update password", class: button_classes(:primary) %>
+    <% end %>
+  </section>
+
+  <section class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="sessions-heading">
+    <h2 id="sessions-heading" class="font-semibold text-lg">Active sessions</h2>
+    <p class="mt-2 text-sm text-zinc-500">Sessions expire after 30 days. Up to 50 recent sessions are shown.</p>
+    <ul class="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
+      <% @sessions.each do |device| %>
+        <li class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0 text-sm">
+            <p class="font-medium break-words"><%= device.id == Current.session.id ? "This device" : "Other device" %></p>
+            <p class="text-zinc-500 break-all"><%= device.user_agent.presence || "Unknown browser" %></p>
+            <p class="text-zinc-500"><%= device.ip_address.presence || "Unknown IP" %> · signed in <%= time_ago_in_words(device.created_at) %> ago</p>
+          </div>
+          <%= button_to "Revoke session", account_session_path(device), method: :delete, class: button_classes(:secondary), data: { turbo_confirm: "Sign out this device?" } %>
+        </li>
+      <% end %>
+    </ul>
+    <%= button_to "Sign out other devices", others_account_sessions_path, method: :delete, class: button_classes(:secondary), data: { turbo_confirm: "Sign out all other devices?" } %>
+  </section>
+
   <section class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
     <h2 class="font-semibold text-lg">Bookmarklet</h2>
     <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
