@@ -1,5 +1,12 @@
 class Bookmark < ApplicationRecord
   MAX_TAGS = 20
+  DEFAULT_ACCOUNT_LIMIT = 10_000
+
+  # Per-account cap: every saved link triggers outbound metadata fetches and
+  # daily link checks, so an open sign-up must not mean unbounded requests.
+  def self.account_limit
+    Integer(ENV.fetch("MAX_BOOKMARKS_PER_USER", DEFAULT_ACCOUNT_LIMIT))
+  end
 
   belongs_to :user
   belongs_to :collection, optional: true
@@ -29,6 +36,7 @@ class Bookmark < ApplicationRecord
   validate :url_must_be_http
   validate :tag_list_within_limits
   validate :owned_collection
+  validate :within_account_limit, on: :create
 
   before_save :apply_tag_list
   after_commit -> { Tag.prune_orphaned(user) }, on: %i[ update destroy ]
@@ -113,6 +121,12 @@ class Bookmark < ApplicationRecord
   end
 
   private
+    def within_account_limit
+      return unless user
+      limit = self.class.account_limit
+      errors.add(:base, "You have reached the limit of #{limit} bookmarks. Delete or export old ones first.") if user.bookmarks.count >= limit
+    end
+
     def owned_collection
       errors.add(:collection, "must belong to your account") if (collection_id.present? && collection.nil?) || (collection && collection.user_id != user_id)
     end

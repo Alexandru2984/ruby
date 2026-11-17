@@ -140,6 +140,8 @@ All optional, via environment variables:
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` | Outgoing email; without `SMTP_HOST`, password reset mails are not delivered |
 | `MAILER_FROM` | From address for outgoing email |
 | `DISABLE_SIGNUPS` | Set to any value to close registration (existing users unaffected) |
+| `MAX_BOOKMARKS_PER_USER` | Per-account bookmark cap (default 10000); imports stop at the cap |
+| `SMTP_TLS` | `starttls` (default on 587, required, never downgraded), `tls` (default on 465) or `none` for a local relay |
 | `SOLID_QUEUE_IN_PUMA` | Run background jobs inside Puma (single-server setups) |
 
 ## Architecture notes

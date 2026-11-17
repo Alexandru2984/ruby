@@ -73,8 +73,18 @@ Rails.application.configure do
       user_name: ENV["SMTP_USERNAME"],
       password: ENV["SMTP_PASSWORD"],
       authentication: :plain,
-      enable_starttls_auto: true
-    }
+      open_timeout: 10,
+      read_timeout: 15
+    }.merge(
+      # Never fall back to plaintext: opportunistic STARTTLS can be stripped
+      # by an active attacker, exposing the SMTP password. Port 465 uses
+      # implicit TLS; SMTP_TLS=none exists only for a local relay.
+      case ENV.fetch("SMTP_TLS") { ENV.fetch("SMTP_PORT", "587") == "465" ? "tls" : "starttls" }
+      when "tls" then { tls: true }
+      when "none" then { enable_starttls_auto: false }
+      else { enable_starttls: true }
+      end
+    )
   end
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to

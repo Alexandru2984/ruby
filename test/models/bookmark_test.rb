@@ -142,4 +142,16 @@ class BookmarkTest < ActiveSupport::TestCase
     bookmark.title = "Named"
     assert_equal "Named", bookmark.display_title
   end
+
+  test "enforces the per-account bookmark limit on create only" do
+    user = users(:one)
+    with_env("MAX_BOOKMARKS_PER_USER" => user.bookmarks.count.to_s) do
+      bookmark = user.bookmarks.new(url: "https://over-limit.example/")
+      assert_not bookmark.valid?
+      assert_match "limit of", bookmark.errors.full_messages.to_sentence
+      assert bookmarks(:one).update(title: "Existing bookmarks stay editable")
+      fresh = User.create!(email_address: "quota-fresh@example.com", password: "password123")
+      assert fresh.bookmarks.new(url: "https://other-account.example/").valid?
+    end
+  end
 end

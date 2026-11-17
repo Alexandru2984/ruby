@@ -15,6 +15,13 @@ module ActiveSupport
       ApiToken.issue!(user: user, name: "Test integration", access: "read_write", **options).last
     end
 
-    # Add more helper methods to be used by all tests here...
+    # Workers are separate processes, so a temporary ENV override is isolated.
+    def with_env(values)
+      previous = values.keys.to_h { |key| [ key, ENV[key] ] }
+      values.each { |key, value| ENV[key] = value }
+      yield
+    ensure
+      previous.each { |key, value| ENV[key] = value }
+    end
   end
 end

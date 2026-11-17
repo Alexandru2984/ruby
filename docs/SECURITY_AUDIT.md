@@ -150,3 +150,19 @@ reconstruct plaintext and must retain digest-aware authentication. Narrow
 header overflow was also corrected with stricter 320–1440 px browser checks.
 MFA/passkeys, off-host backup/restore drills and the other limits above remain
 follow-up work; this release does not claim to complete those controls.
+
+## Follow-up hardening — 2026-11-18
+
+| Finding | Risk | Fix |
+| --- | --- | --- |
+| No per-account bookmark cap while sign-up is open | Five 1000-link imports per minute let one account queue unbounded metadata fetches and daily link checks against third-party hosts. | `MAX_BOOKMARKS_PER_USER` (default 10000) enforced on create, API and import. |
+| Daily link checks fan out per bookmark | The same URL saved by many accounts, or many URLs on one host, produced a burst of requests to one site at 04:30. | One check per distinct URL; requests to the same host are spaced 10 s apart; results apply to every active bookmark with that URL. |
+| Opportunistic SMTP STARTTLS | `enable_starttls_auto` silently continues in plaintext if an attacker strips STARTTLS, exposing the SMTP password. | STARTTLS is required on 587, implicit TLS on 465; verified the provider offers TLS 1.3 with a valid certificate. |
+| Duplicate, conflicting HSTS headers | Rails (2 years) and Nginx (1 year) both sent `Strict-Transport-Security`; only the first is honored and the policy was ambiguous. | The project vhost hides the upstream header and sends one policy. |
+| Imported `ADD_DATE` accepted any value | A crafted file could pin entries to the top of "Newest" indefinitely. | Dates outside 1990..now are ignored; millisecond/microsecond stamps are converted. |
+| Expired sessions were never deleted | Rows for sessions past their 30-day lifetime (with IP/user agent) accumulated forever. | Daily recurring cleanup. |
+| Development read the production key mount | `bin/rails` in development failed (empty placeholder) or could read the real key. | Separate development credentials, as already done for tests. |
+
+Accepted risk: registration reveals whether an email address already has an
+account ("has already been taken"). Avoiding this needs email-verified
+sign-up; keep `DISABLE_SIGNUPS` set if the instance is private.

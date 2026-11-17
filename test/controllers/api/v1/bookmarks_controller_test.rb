@@ -9,6 +9,16 @@ module Api
         @headers = { "Authorization" => "Bearer #{@token}" }
       end
 
+      test "create reports the account bookmark limit" do
+        with_env("MAX_BOOKMARKS_PER_USER" => @user.bookmarks.count.to_s) do
+          assert_no_difference("Bookmark.count") do
+            post api_v1_bookmarks_url, params: { bookmark: { url: "https://limit.example/" } }, headers: @headers, as: :json
+          end
+        end
+        assert_response :unprocessable_entity
+        assert_match "limit of", response.parsed_body["errors"].join
+      end
+
       test "rejects requests without a token" do
         get api_v1_bookmarks_url, as: :json
         assert_response :unauthorized
