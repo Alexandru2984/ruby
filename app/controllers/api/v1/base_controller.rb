@@ -10,6 +10,7 @@ module Api
       before_action :authenticate!
       rate_limit to: 120, within: 1.minute, name: "account", by: -> { current_user.id },
                  with: -> { render json: { error: "Rate limit exceeded" }, status: :too_many_requests }
+      before_action :authorize_access!
 
       rescue_from Pagy::VariableError, ActionController::ParameterMissing do
         render json: { error: "Invalid parameters" }, status: :bad_request
@@ -28,14 +29,22 @@ module Api
         end
 
         def authenticate!
-          @current_user = authenticate_with_http_token do |token, _options|
-            User.find_by(api_token: token) if token.present?
+          @api_token = authenticate_with_http_token do |token, _options|
+            ApiToken.authenticate(token)
           end
+          @current_user = @api_token&.user
 
           return if @current_user
 
           response.headers["WWW-Authenticate"] = %(Bearer realm="Bookmarks API")
           render json: { error: "Unauthorized" }, status: :unauthorized
+        end
+
+        def authorize_access!
+          unless request.get? || request.head? || @api_token.write_access?
+            return render json: { error: "This API key has read-only access" }, status: :forbidden
+          end
+          @api_token.record_use!
         end
     end
   end

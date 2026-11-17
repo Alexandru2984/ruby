@@ -26,7 +26,13 @@ Rails.application.routes.draw do
     delete :others, on: :collection
   end
   resource :stats, only: :show, controller: "stats"
-  resource :api_token, only: %i[ create destroy ]
+  resources :api_tokens, only: %i[ create destroy ] do
+    post :rotate, on: :member
+    delete :all, on: :collection, action: :destroy_all
+  end
+  # Keep previously rendered management forms routable after the upgrade.
+  post "api_token", to: "api_tokens#create", as: :legacy_api_token
+  delete "api_token", to: "api_tokens#destroy_legacy"
   resource :public_share, only: %i[ create destroy ]
   get "shared/:token" => "shared_bookmarks#show", as: :shared_bookmarks
 

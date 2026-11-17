@@ -23,28 +23,28 @@ class SecurityTest < ActionDispatch::IntegrationTest
 
   test "blank reset cannot revoke sessions or change credentials" do
     user = users(:one)
-    user.regenerate_api_token
+    api_key = issue_api_key(user)
     user.sessions.create!
     token = user.password_reset_token
     digest = user.password_digest
-    api_token = user.api_token
     [ {}, { password: "", password_confirmation: "" } ].each do |attributes|
       assert_no_difference("Session.count") { patch password_path(token), params: attributes }
       assert_redirected_to edit_password_path(token)
       assert_equal digest, user.reload.password_digest
-      assert_equal api_token, user.api_token
+      assert ApiToken.authenticate(api_key)
     end
   end
 
   test "successful reset revokes all sessions and the API credential" do
     user = users(:one)
-    user.regenerate_api_token
+    api_key = issue_api_key(user)
     user.sessions.create!
     token = user.password_reset_token
     patch password_path(token), params: { password: "new-password", password_confirmation: "new-password" }
     assert_redirected_to new_session_path
     assert_empty user.sessions.reload
-    assert_nil user.reload.api_token
+    assert_nil ApiToken.authenticate(api_key)
+    assert_empty user.api_tokens
     get edit_password_path(token)
     assert_redirected_to new_password_path
   end
@@ -64,8 +64,8 @@ class SecurityTest < ActionDispatch::IntegrationTest
     get bookmarks_path(page: "invalid")
     assert_response :bad_request
     user = users(:one)
-    user.regenerate_api_token
-    token = user.api_token
+    api_key = issue_api_key(user)
+    token = api_key
     get api_v1_bookmarks_path(page: "invalid"), headers: { Authorization: "Bearer #{token}" }, as: :json
     assert_response :bad_request
   end

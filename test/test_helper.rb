@@ -11,6 +11,10 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
+    def issue_api_key(user, **options)
+      ApiToken.issue!(user: user, name: "Test integration", access: "read_write", **options).last
+    end
+
     # Add more helper methods to be used by all tests here...
   end
 end

@@ -61,29 +61,47 @@
     </p>
   </section>
 
-  <section class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-    <h2 class="font-semibold text-lg">API access</h2>
-    <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-      Authenticate API requests with <code class="font-mono bg-zinc-100 dark:bg-zinc-800 px-1 rounded">Authorization: Bearer &lt;token&gt;</code>.
-    </p>
-
-    <% if Current.user.api_token.present? %>
-      <div class="mt-4 flex items-center gap-2">
-        <code id="api-token" class="font-mono text-sm bg-zinc-100 dark:bg-zinc-800 rounded-md px-3 py-2 break-all"><%= Current.user.api_token %></code>
-        <button type="button" data-controller="clipboard" data-clipboard-text-value="<%= Current.user.api_token %>" data-action="clipboard#copy"
-                class="shrink-0 rounded-md px-2 py-1 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium cursor-pointer">Copy</button>
-      </div>
-
-      <pre class="mt-4 text-xs bg-zinc-100 dark:bg-zinc-800 rounded-md px-3 py-2 overflow-x-auto"><code>curl -H "Authorization: Bearer <%= Current.user.api_token %>" <%= api_v1_bookmarks_url %></code></pre>
-
-      <div class="mt-4 flex gap-2">
-        <%= button_to "Regenerate", api_token_path, method: :post, data: { turbo_confirm: "The current token will stop working. Continue?" }, class: button_classes(:secondary) %>
-        <%= button_to "Revoke", api_token_path, method: :delete, data: { turbo_confirm: "Revoke API access?" }, class: button_classes(:danger) %>
-      </div>
-    <% else %>
-      <div class="mt-4">
-        <%= button_to "Generate API token", api_token_path, method: :post, class: button_classes(:primary) %>
-      </div>
+  <section id="api-access" class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="api-heading">
+    <h2 id="api-heading" class="font-semibold text-lg">API access</h2>
+    <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">Create a separate key for each integration. Keys are shown once; only a secure hash is stored. Revoking one key leaves your other integrations working.</p>
+    <ul class="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
+      <% @api_tokens.each do |key| %>
+        <li class="py-4 space-y-3" id="<%= dom_id(key) %>">
+          <div class="flex flex-wrap justify-between items-start gap-2">
+            <div class="min-w-0">
+              <p class="font-medium break-words"><%= key.name %> <code class="text-xs text-zinc-500">••••<%= key.last_four %></code></p>
+              <p class="mt-1 text-sm text-zinc-500"><%= ApiToken::ACCESS_LEVELS.fetch(key.access) %> · <%= key.expired? ? "Expired" : key.expires_at ? "Expires #{key.expires_at.to_date.to_fs(:long)}" : "No expiration" %></p>
+              <p class="mt-1 text-xs text-zinc-500">Last used: <%= key.last_used_at ? "#{time_ago_in_words(key.last_used_at)} ago" : "not recorded yet" %></p>
+              <% if key.legacy? %><p class="mt-1 text-xs text-zinc-500">Migrated key — existing clients keep working. Create an expiring key when you next update this integration.</p><% end %>
+            </div>
+            <%= button_to "Revoke key", api_token_path(key), method: :delete, class: button_classes(:danger), data: { turbo_confirm: "Revoke this key? Its integration will lose access immediately." } %>
+          </div>
+          <% unless key.expired? %>
+            <details class="text-sm">
+              <summary class="cursor-pointer py-2 text-blue-600 dark:text-blue-400">Rotate key</summary>
+              <p class="mt-2 text-zinc-500">The previous key stops working immediately. Permissions and expiration stay the same.</p>
+              <%= form_with url: rotate_api_token_path(key), method: :post, data: { turbo: false }, class: "mt-3 flex flex-col sm:flex-row gap-2" do |form| %>
+                <%= form.label :current_password, "Current password", for: "rotate-password-#{key.id}", class: "sr-only" %>
+                <%= form.password_field :current_password, id: "rotate-password-#{key.id}", required: true, autocomplete: "current-password", placeholder: "Current password", class: input_classes %>
+                <%= form.submit "Rotate this key", class: button_classes(:secondary) %>
+              <% end %>
+            </details>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <details class="mt-4" <%= "open" if @api_tokens.empty? %>>
+      <summary class="cursor-pointer text-sm font-medium text-blue-600 dark:text-blue-400 py-2">Create API key</summary>
+      <%= form_with url: api_tokens_path, scope: :api_token, data: { turbo: false }, class: "mt-4 space-y-4" do |form| %>
+        <div><%= form.label :name, "Key name", class: "text-sm font-medium" %><%= form.text_field :name, required: true, maxlength: 64, placeholder: "e.g. Browser extension", class: input_classes %></div>
+        <div><%= form.label :access, "Permissions", class: "text-sm font-medium" %><%= form.select :access, ApiToken::ACCESS_LEVELS.map { |value, label| [label, value] }, {}, class: input_classes %><p class="mt-1 text-xs text-zinc-500">Read access includes private notes. Write access also allows creating, editing and deleting bookmarks.</p></div>
+        <div><%= form.label :lifetime, "Expires after", class: "text-sm font-medium" %><%= form.select :lifetime, [["30 days", "30"], ["90 days", "90"], ["1 year", "365"], ["No expiration", "never"]], { selected: "90" }, class: input_classes %></div>
+        <div><%= form.label :current_password, "Current password", class: "text-sm font-medium" %><%= form.password_field :current_password, required: true, autocomplete: "current-password", class: input_classes %></div>
+        <%= form.submit "Generate API key", class: button_classes(:primary) %>
+      <% end %>
+    </details>
+    <% if @api_tokens.any? %>
+      <div class="mt-5 border-t border-zinc-200 dark:border-zinc-800 pt-4"><%= button_to "Revoke all API keys", all_api_tokens_path, method: :delete, class: button_classes(:danger), data: { turbo_confirm: "Revoke every API key? All integrations will lose access." } %></div>
     <% end %>
   </section>
 

@@ -5,8 +5,8 @@ module Api
     class BookmarksControllerTest < ActionDispatch::IntegrationTest
       setup do
         @user = users(:one)
-        @user.regenerate_api_token
-        @headers = { "Authorization" => "Bearer #{@user.api_token}" }
+        @token = issue_api_key(@user)
+        @headers = { "Authorization" => "Bearer #{@token}" }
       end
 
       test "rejects requests without a token" do
@@ -89,7 +89,7 @@ module Api
       end
 
       test "revoked token stops working" do
-        @user.update!(api_token: nil)
+        @user.api_tokens.delete_all
 
         get api_v1_bookmarks_url, headers: @headers, as: :json
         assert_response :unauthorized

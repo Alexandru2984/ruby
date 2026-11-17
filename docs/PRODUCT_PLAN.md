@@ -116,3 +116,16 @@ the shared VPS interpreter is outside this application release.
 
 Stages 1–6 are implemented. The broader roadmap is follow-up work, not a claim
 that every proposed feature or operational control is already delivered.
+
+## API credential follow-up
+
+The follow-up release adds hashed, individually named API credentials with
+read-only/read-write permissions, expiry, per-key rotation/revocation,
+account-wide revocation, last-use metadata and password-confirmed issuance.
+Legacy bearer values are migrated unchanged; new accounts opt in to API access.
+See [API_CREDENTIALS.md](API_CREDENTIALS.md) for compatibility, rollout and
+irreversible-migration details. MFA/passkeys and off-host backups remain open.
+
+Strict viewport tests also exposed narrow-header overflow that mobile viewport
+expansion had masked. The compact menu now fits 320 px and full navigation
+waits until the larger breakpoint. Non-production browser runs omit analytics.

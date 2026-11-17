@@ -1,0 +1,14 @@
+<% content_for :title, "Copy your API key" %>
+<div class="mx-auto w-full max-w-2xl">
+  <p class="text-sm font-medium text-blue-600 dark:text-blue-400">API ACCESS</p>
+  <h1 class="mt-2 text-3xl font-bold">Copy your API key</h1>
+  <p class="mt-4 text-zinc-600 dark:text-zinc-400">This is the only time the complete key is shown. Save it in your password manager before leaving this page.</p>
+  <section class="mt-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4" aria-label="New API key">
+    <h2 class="font-semibold break-words"><%= @api_token.name %></h2>
+    <p class="text-sm text-zinc-500"><%= ApiToken::ACCESS_LEVELS.fetch(@api_token.access) %> · <%= @api_token.expires_at ? "Expires #{@api_token.expires_at.to_date.to_fs(:long)}" : "No expiration" %></p>
+    <code id="api-token" class="block rounded-xl bg-zinc-100 dark:bg-zinc-800 p-4 font-mono text-sm break-all select-all"><%= @plaintext_token %></code>
+    <button type="button" data-controller="clipboard" data-clipboard-text-value="<%= @plaintext_token %>" data-action="clipboard#copy" class="<%= button_classes(:primary) %>">Copy API key</button>
+    <p class="text-sm text-zinc-500">Use it in the <code>Authorization: Bearer &lt;token&gt;</code> header. Keep it out of URLs and shared code.</p>
+  </section>
+  <div class="mt-6"><%= link_to "Done — return to settings", settings_path(anchor: "api-access"), class: button_classes(:secondary) %></div>
+</div>

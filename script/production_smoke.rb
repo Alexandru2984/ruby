@@ -2,6 +2,19 @@
 # Never set this marker in the live production storage directory.
 abort "An isolated storage copy is required" unless ENV["BOOKMARKS_ISOLATED_SMOKE"] == "1" && Rails.root.join("storage/.release-check").file?
 
+proof_file = Rails.root.join("storage/.legacy-api-digests.json")
+if proof_file.file?
+  JSON.parse(proof_file.read).each do |proof|
+    unless ApiToken.active.exists?(user_id: proof.fetch("user_id"), token_digest: proof.fetch("digest"), access: "read_write", legacy: true, expires_at: nil)
+      raise "Legacy API key migration changed an existing credential"
+    end
+  end
+  unless ActiveRecord::Base.connection.select_value("SELECT COUNT(*) FROM users WHERE api_token IS NOT NULL").zero?
+    raise "Legacy plaintext API credentials remain"
+  end
+  puts "Legacy API key digest compatibility and plaintext cleanup verified."
+end
+
 password = SecureRandom.base64(24)
 user = User.create!(email_address: "release-check-#{SecureRandom.hex(8)}@example.test", password: password)
 client = ActionDispatch::Integration::Session.new(Rails.application)
@@ -36,9 +49,17 @@ check.call(client.response.status == 200 && client.response.body.include?("PRIVA
 client.patch("/bookmarks/#{bookmark.id}/toggle_read", params: { authenticity_token: csrf.call("/bookmarks/#{bookmark.id}/toggle_read") })
 check.call(client.response.redirect? && bookmark.reload.read?, "Reading action failed")
 
-user.regenerate_api_token
-client.get("/api/v1/bookmarks?filter=read", headers: { "Authorization" => "Bearer #{user.api_token}", "Accept" => "application/json" })
+client.get("/settings")
+client.post("/api_tokens", params: { authenticity_token: csrf.call("/api_tokens"), api_token: { name: "Smoke reader", access: "read", lifetime: "30", current_password: password } })
+check.call(client.response.status == 201, "API key generation failed")
+raw_key = Nokogiri::HTML(client.response.body).at_css("#api-token")&.text
+check.call(raw_key.present? && ApiToken.authenticate(raw_key).present?, "API key authentication failed")
+client.get("/settings")
+check.call(!client.response.body.include?(raw_key), "API key displayed more than once")
+client.get("/api/v1/bookmarks?filter=read", headers: { "Authorization" => "Bearer #{raw_key}", "Accept" => "application/json" })
 check.call(client.response.status == 200 && client.response.parsed_body["bookmarks"].any? { |row| row["id"] == bookmark.id }, "API failed")
+client.delete("/api/v1/bookmarks/#{bookmark.id}", headers: { "Authorization" => "Bearer #{raw_key}", "Accept" => "application/json" })
+check.call(client.response.status == 403 && Bookmark.exists?(bookmark.id), "Read-only API key permitted writes")
 
 bookmark.update!(favorite: true)
 user.enable_public_sharing!
@@ -48,4 +69,4 @@ client.get("/shared/#{user.public_token}.rss")
 check.call(client.response.status == 200 && !client.response.body.include?("PRIVATE-RELEASE-NOTE"), "RSS leaked notes or failed")
 client.get("/sitemap.xml")
 check.call(client.response.status == 200 && Nokogiri::XML(client.response.body).css("loc").size == 1, "Sitemap failed")
-puts "Production-mode smoke passed: secure cookies, login, six pages, save, private notes, reading action, API, sharing, RSS and sitemap."
+puts "Production-mode smoke passed: secure cookies, login, six pages, save, private notes, reading action, one-time API keys, read-only access, sharing, RSS and sitemap."

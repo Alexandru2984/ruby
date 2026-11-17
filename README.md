@@ -43,7 +43,9 @@ fetched in the background, everything is tagged, searchable and yours.
   Settings page) that opens a prefilled save window from any page.
 - **JSON API** — token-authenticated `/api/v1` for browser extensions and
   scripts: list/search/create/update/delete bookmarks, per-token rate limiting,
-  tokens managed (generate/regenerate/revoke) from the Settings page.
+  separate named keys managed from Settings. Keys are hashed, displayed only
+  once, read-only or read/write, individually revocable/rotatable, and optionally
+  expire. Creation/rotation require current-password confirmation.
 - **Dead link detection** — a recurring Solid Queue job checks every active
   bookmark daily (HEAD with GET fallback, SSRF-guarded) and flags broken
   ones with a badge and a dedicated filter.
@@ -95,7 +97,10 @@ bin/ci                  # local checks, isolated test DB and browser flows
 
 ## API
 
-Generate a token on the Settings page, then:
+Create a key on the Settings page, choose the minimum permissions your client
+needs, and copy it immediately (it cannot be displayed again). Choose **Read and
+write** for the create/update/delete examples below; read-only keys return 403
+for those operations. Then:
 
 ```bash
 # List (supports q, tag, filter=unread|read|favorites|broken|archived|all, sort, page)
@@ -199,3 +204,27 @@ only on a host where Chromium cannot use its sandbox. `bin/ci` sets `RAILS_ENV`
 to `test`; it never prepares the production database. GitHub Actions also
 checks production asset compilation without production secrets. Local results
 do not imply a remote CI run; no workflow runs until the commits are pushed.
+
+### API key upgrade
+
+Existing bearer values continue to work after their conversion to hashes. The
+live legacy column is cleared and hidden from the User model. Migrated keys
+retain read/write access and no expiration, matching their previous behavior.
+New accounts have no API keys until the owner explicitly creates one.
+
+New keys default to read-only access and 90-day expiration. Settings show only
+the final four characters, permissions, expiry and approximate last use (writes
+at most once per 15 minutes). Read keys can read private notes; protect them as
+credentials. Read-only writes return 403, expired/revoked keys return 401, and
+rate limits are shared across the account's keys. Password changes/resets revoke
+all keys. Rotation keeps a key's existing permissions and expiry.
+
+The one-time reveal is returned directly to the browser, never placed in flash,
+a session cookie or a server cache. The reveal page has no analytics and its
+CSP allows only same-origin scripts/connections. API management is a browser
+session feature; it is not exposed to bearer-only API clients.
+
+The migration intentionally cannot reconstruct plaintext credentials on
+rollback. Read [the credential release procedure](docs/API_CREDENTIALS.md)
+before deployment. Older backups may still contain legacy plaintext and must
+remain restricted under the operator's retention policy.

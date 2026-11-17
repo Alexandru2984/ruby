@@ -3,7 +3,7 @@ require "test_helper"
 class PagesControllerTest < ActionDispatch::IntegrationTest
   test "public product page has canonical metadata without exposing a library" do
     user = users(:one)
-    user.regenerate_api_token
+    token = issue_api_key(user)
     get about_path
     assert_response :success
     assert_equal "index, follow", response.headers["X-Robots-Tag"]
@@ -11,7 +11,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "link[rel='canonical'][href=?]", "https://ruby.micutu.com/about"
     assert_select "meta[property='og:title']"
     assert_not_includes response.body, bookmarks(:one).title
-    assert_not_includes response.body, user.api_token
+    assert_not_includes response.body, token
   end
 
   test "sitemap lists only the public product page" do

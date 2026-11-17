@@ -80,8 +80,8 @@ class ReadingWorkspaceTest < ActionDispatch::IntegrationTest
   end
 
   test "API supports scoped updates reading filters and private notes" do
-    @user.regenerate_api_token
-    headers = { Authorization: "Bearer #{@user.api_token}" }
+    token = issue_api_key(@user)
+    headers = { Authorization: "Bearer #{token}" }
     patch api_v1_bookmark_path(@bookmark), headers: headers, params: { bookmark: { notes: "API note", read: true, favorite: true, user_id: users(:two).id } }, as: :json
     assert_response :success
     assert_equal "API note", response.parsed_body["notes"]

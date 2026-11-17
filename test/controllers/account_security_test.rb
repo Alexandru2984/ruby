@@ -47,21 +47,22 @@ class AccountSecurityTest < ActionDispatch::IntegrationTest
   end
 
   test "password change requires the current password and preserves credentials on failure" do
-    @user.regenerate_api_token
+    api_key = issue_api_key(@user)
     digest = @user.password_digest
     patch account_password_path, params: { account_password: { current_password: "wrong", password: "new-password", password_confirmation: "new-password" } }
     assert_redirected_to settings_path
     assert_equal digest, @user.reload.password_digest
-    assert @user.api_token.present?
+    assert ApiToken.authenticate(api_key)
     assert Session.exists?(@other.id)
   end
 
   test "valid password change rotates this session revokes others and API access" do
-    @user.regenerate_api_token
+    api_key = issue_api_key(@user)
     patch account_password_path, params: { account_password: { current_password: "password", password: "new-password", password_confirmation: "new-password" } }
     assert_redirected_to settings_path
     assert @user.reload.authenticate("new-password")
-    assert_nil @user.api_token
+    assert_nil ApiToken.authenticate(api_key)
+    assert_empty @user.api_tokens
     assert_not Session.exists?(@current.id)
     assert_not Session.exists?(@other.id)
     assert Session.exists?(@foreign.id)

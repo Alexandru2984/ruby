@@ -18,31 +18,9 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "offers token generation when no token exists" do
-    users(:one).update!(api_token: nil)
     sign_in_as users(:one)
 
     get settings_url
-    assert_select "form[action=?] button", api_token_path, text: "Generate API token"
-  end
-end
-
-class ApiTokensControllerTest < ActionDispatch::IntegrationTest
-  setup do
-    sign_in_as users(:one)
-  end
-
-  test "create generates a fresh token" do
-    old_token = users(:one).api_token
-
-    post api_token_url
-    assert_redirected_to settings_url
-    assert_not_equal old_token, users(:one).reload.api_token
-    assert users(:one).api_token.present?
-  end
-
-  test "destroy revokes the token" do
-    delete api_token_url
-    assert_redirected_to settings_url
-    assert_nil users(:one).reload.api_token
+    assert_select "form[action=?] input[type=submit]", api_tokens_path, value: "Generate API key"
   end
 end

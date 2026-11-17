@@ -10,7 +10,24 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_17_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_17_060000) do
+  create_table "api_tokens", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.string "last_four", null: false
+    t.string "access", default: "read", null: false
+    t.datetime "expires_at"
+    t.datetime "last_used_at"
+    t.datetime "rotated_at"
+    t.boolean "legacy", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_api_tokens_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_api_tokens_on_user_id"
+    t.check_constraint "access IN ('read', 'read_write')", name: "api_tokens_valid_access"
+  end
+
   create_table "bookmarks", force: :cascade do |t|
     t.datetime "archived_at"
     t.datetime "created_at", null: false
@@ -73,6 +90,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_040000) do
     t.index ["public_token"], name: "index_users_on_public_token", unique: true
   end
 
+  add_foreign_key "api_tokens", "users"
   add_foreign_key "bookmarks", "users"
   add_foreign_key "sessions", "users"
   add_foreign_key "taggings", "bookmarks"

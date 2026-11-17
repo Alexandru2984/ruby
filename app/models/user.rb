@@ -1,6 +1,7 @@
 class User < ApplicationRecord
   has_secure_password
-  has_secure_token :api_token
+  self.ignored_columns += [ "api_token" ]
+  has_many :api_tokens, dependent: :destroy
   has_many :sessions, dependent: :destroy
   has_many :bookmarks, dependent: :destroy
   has_many :tags, dependent: :destroy
@@ -14,7 +15,8 @@ class User < ApplicationRecord
 
   def reset_credentials(attributes)
     transaction do
-      return false unless update(attributes.merge(api_token: nil))
+      return false unless update(attributes)
+      api_tokens.delete_all
       sessions.destroy_all
     end
     true
