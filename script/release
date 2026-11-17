@@ -171,4 +171,5 @@ grep -qi '^set-cookie:.*secure' <<<"$headers" || die "session cookie is not Secu
 # no-referrer makes browsers send Origin: null, failing every CSRF origin check.
 grep -qi '^referrer-policy: same-origin' <<<"$headers" || die "Referrer-Policy must be same-origin"
 pgrep -u bookmarksapp -f solid-queue-worker >/dev/null || die "Solid Queue worker is not running"
+(cd "$LIVE" && as_owner bundle exec ruby script/browser_probe.rb "https://$APP_HOST") || die "real-browser probe failed"
 echo "release $STAMP complete; backup: $BACKUP/final"
