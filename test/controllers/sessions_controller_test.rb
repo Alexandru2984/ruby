@@ -31,3 +31,12 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_empty cookies[:session_id]
   end
 end
+
+class SessionsControllerTest
+  test "client Forwarded headers cannot override the proxy supplied client address" do
+    post session_path, params: { email_address: @user.email_address, password: "password" },
+         headers: { "X-Forwarded-For" => "8.8.8.8", "Forwarded" => "for=1.1.1.1;proto=http;host=evil.example" }
+    assert_redirected_to root_path
+    assert_equal "8.8.8.8", @user.sessions.order(:id).last.ip_address
+  end
+end
