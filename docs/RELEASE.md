@@ -90,3 +90,46 @@ browser scenarios / 61 assertions, all passing, plus security/style scans.
 See [API_CREDENTIALS.md](API_CREDENTIALS.md) before rollback: an earlier
 plaintext-only authenticator cannot authenticate the migrated digests.
 The rehearsal storage copy was removed. No push was performed.
+
+## Scheduled encrypted off-host backups
+
+`bookmarks-backup.timer` runs daily at 03:40 (±20 min, catches up after
+downtime). The root-owned copy `/usr/local/sbin/bookmarks-backup` of
+`script/backup_bookmarks.py` performs, under a hardened oneshot unit:
+
+1. Online SQLite backups of all four databases, `PRAGMA integrity_check` and
+   `foreign_key_check` on every copy.
+2. A Git bundle of the production checkout (refuses uncommitted changes) plus
+   the recovery files: master key, environment file, encrypted credentials,
+   service unit and the project's two Nginx files.
+3. Upload through the `gdrive-vps-crypt` rclone remote (content and names
+   encrypted; the script refuses a destination without that encryption), then
+   **download it again, compare SHA-256 and restore it into a scratch
+   directory** with a strict tar member allowlist, re-checking every database.
+4. Retention: the newest 30 archives remotely and locally
+   (`/var/backups/bookmarks/scheduled`, root-only). Only archives matching the
+   task's own name pattern are ever pruned.
+
+Status: `sudo cat /var/lib/bookmarks-backup/status.json` and
+`journalctl -u bookmarks-backup`. Because the archive includes the master key,
+anyone holding both the Drive account and the rclone crypt passwords can read
+the data; keep a copy of the crypt passwords outside this VPS, otherwise the
+off-host copy cannot be decrypted after a total VPS loss.
+
+Update the installed copy after changing the script:
+`sudo install -o root -g root -m 0755 script/backup_bookmarks.py /usr/local/sbin/bookmarks-backup`.
+
+### Restore drill
+
+```bash
+sudo mkdir -m 0700 /root/restore && cd /root/restore
+sudo runuser -u micu -- rclone cat gdrive-vps-crypt:bookmarks/ruby.micutu.com/<archive> > archive.tar.gz
+sudo tar -xzf archive.tar.gz && sudo sha256sum -c <(python3 -c 'import json;m=json.load(open("manifest.json"));[print(v+"  "+k) for k,v in m["sha256"].items()]')
+```
+
+Stop `bookmarks.service` before replacing files in `/var/lib/bookmarks/storage`,
+keep the replaced databases until the restored service is verified, and restore
+ownership `bookmarksapp:bookmarksapp` with mode 0600.
+
+First verified run: 2026-11-18 01:26 EET, 4 databases, upload → download →
+restore proof passed.

@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Ruby Bookmarks encrypted backup
+
+[Timer]
+OnCalendar=*-*-* 03:40:00
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

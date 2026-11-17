@@ -1,0 +1,43 @@
+# Install: sudo install -o root -g root -m 0755 script/backup_bookmarks.py /usr/local/sbin/bookmarks-backup
+#          sudo install -o root -g root -m 0644 ops/systemd/bookmarks-backup.{service,timer} /etc/systemd/system/
+#          sudo systemctl daemon-reload && sudo systemctl enable --now bookmarks-backup.timer
+[Unit]
+Description=Ruby Bookmarks encrypted off-host backup with restore verification
+Wants=network-online.target
+After=network-online.target bookmarks.service
+
+[Service]
+Type=oneshot
+# The installed root-owned copy runs; the checkout stays writable by its owner.
+ExecStart=/usr/bin/python3 -I /usr/local/sbin/bookmarks-backup
+TimeoutStartSec=45min
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+
+StateDirectory=bookmarks-backup
+StateDirectoryMode=0700
+RuntimeDirectory=bookmarks-backup
+RuntimeDirectoryMode=0711
+
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+# SQLite readers of WAL databases need the shared-memory file; OAuth token
+# refreshes rewrite the owner's rclone configuration.
+ReadWritePaths=/var/backups/bookmarks /var/lib/bookmarks/storage /home/micu/.config/rclone
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+LimitCORE=0
+MemoryMax=1G
