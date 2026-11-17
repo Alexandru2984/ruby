@@ -1,3 +1,5 @@
+require "zlib"
+
 module ApplicationHelper
   # Opens a small "save bookmark" window prefilled with the current page.
   def bookmarklet_javascript
@@ -6,6 +8,20 @@ module ApplicationHelper
 
   def bookmark_view_params
     params.permit(:q, :tag, :filter, :sort, :collection_id, :page).to_h
+  end
+
+  MONOGRAM_PALETTES = [
+    "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+    "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+    "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
+    "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+    "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+    "bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300"
+  ].freeze
+
+  # Stable per-site color, computed locally: no favicon requests to third parties.
+  def monogram_classes(bookmark)
+    MONOGRAM_PALETTES[Zlib.crc32(bookmark.host.to_s) % MONOGRAM_PALETTES.size]
   end
 
   def input_classes(errored: false)

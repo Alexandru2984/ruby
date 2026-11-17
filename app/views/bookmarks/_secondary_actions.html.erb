@@ -1,0 +1,12 @@
+<%# locals: (bookmark:, details: true) -%>
+<% if details %><%= link_to "Details", bookmark, class: "action-btn" %><% end %>
+<%= link_to "Edit", edit_bookmark_path(bookmark), class: "action-btn" %>
+<% if bookmark.link_broken? %>
+  <%= link_to "Wayback copy ↗", "https://web.archive.org/web/#{bookmark.url}", target: "_blank", rel: "noopener noreferrer nofollow", class: "action-btn" %>
+<% end %>
+<% if bookmark.archived? %>
+  <%= button_to "Restore", unarchive_bookmark_path(bookmark), method: :patch, params: bookmark_view_params, form_class: "inline-flex", class: "action-btn" %>
+  <%= button_to "Delete", bookmark, method: :delete, form_class: "inline-flex", data: { turbo_confirm: "Permanently delete this bookmark?" }, class: "action-btn action-btn-danger" %>
+<% else %>
+  <%= button_to "Archive", archive_bookmark_path(bookmark), method: :patch, params: bookmark_view_params, form_class: "inline-flex", class: "action-btn" %>
+<% end %>

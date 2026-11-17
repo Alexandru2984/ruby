@@ -27,8 +27,12 @@ class BookmarksController < ApplicationController
   end
 
   # GET /bookmarks/new — url/title can be prefilled, e.g. by the bookmarklet.
+  # Prefilled by the bookmarklet (?url=&title=) and the installed app's share
+  # target, where Android puts the shared link inside free-form ?text=.
   def new
-    @bookmark = Current.user.bookmarks.new(url: params[:url], title: params[:title])
+    url = params[:url].presence || params[:text].to_s[%r{https?://[^\s<>"]+}]
+    @bookmark = Current.user.bookmarks.new(url: url.to_s.first(2048), title: params[:title].to_s.first(255).presence)
+    @existing = Current.user.bookmarks.find_by(url: @bookmark.url) if @bookmark.url.present?
   end
 
   # GET /bookmarks/1/edit
@@ -39,12 +43,29 @@ class BookmarksController < ApplicationController
   def create
     @bookmark = Current.user.bookmarks.new(bookmark_params)
 
+    if (existing = Current.user.bookmarks.find_by(url: @bookmark.url)) && request.format.html?
+      return redirect_to existing, status: :see_other,
+        notice: "Already in your library — saved #{helpers.time_ago_in_words(existing.created_at)} ago."
+    end
+
     respond_to do |format|
       if @bookmark.save
-        format.html { redirect_to @bookmark, notice: "Bookmark was successfully created." }
+        format.html do
+          if params[:quick] == "1"
+            redirect_to bookmarks_path, status: :see_other, notice: "Saved. The title and description are on their way."
+          else
+            redirect_to @bookmark, notice: "Bookmark was successfully created."
+          end
+        end
         format.json { render :show, status: :created, location: @bookmark }
       else
-        format.html { render :new, status: :unprocessable_entity }
+        format.html do
+          if params[:quick] == "1"
+            redirect_to bookmarks_path, status: :see_other, alert: @bookmark.errors.full_messages.to_sentence
+          else
+            render :new, status: :unprocessable_entity
+          end
+        end
         format.json { render json: @bookmark.errors, status: :unprocessable_entity }
       end
     end
@@ -68,7 +89,7 @@ class BookmarksController < ApplicationController
     @bookmark.destroy!
 
     respond_to do |format|
-      format.html { redirect_to bookmarks_path, notice: "Bookmark was successfully destroyed.", status: :see_other }
+      format.html { redirect_to bookmarks_path, notice: "Bookmark deleted.", status: :see_other }
       format.json { head :no_content }
     end
   end

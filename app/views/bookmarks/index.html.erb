@@ -1,17 +1,26 @@
 <% content_for :title, "Bookmarks" %>
 
 <div class="w-full" data-controller="selection density">
-  <div class="flex flex-wrap justify-between items-center gap-3">
-    <div><p class="text-sm text-blue-600 dark:text-blue-400 font-medium">YOUR PERSONAL KNOWLEDGE SPACE</p><h1 class="font-bold text-3xl mt-1">Bookmarks</h1><p class="mt-2 text-zinc-500 dark:text-zinc-400">Good finds. Clear thoughts. All in one place.</p></div>
-
-    <span class="text-sm text-zinc-500 dark:text-zinc-400">
+  <div class="flex flex-wrap justify-between items-end gap-3">
+    <div>
+      <h1 class="font-bold text-3xl tracking-tight">Your library</h1>
+      <p class="mt-1 text-zinc-500 dark:text-zinc-400">Good finds. Clear thoughts. All in one place.</p>
+    </div>
+    <p class="text-sm text-zinc-500 dark:text-zinc-400">
       <%= link_to "Import", new_import_path, class: "underline hover:no-underline" %>
-      · Export:
+      · Export
       <%= link_to "HTML", export_bookmarks_path(format: :html), class: "underline hover:no-underline" %>
       <%= link_to "JSON", export_bookmarks_path(format: :json), class: "underline hover:no-underline" %>
       <%= link_to "CSV", export_bookmarks_path(format: :csv), class: "underline hover:no-underline" %>
-    </span>
+    </p>
   </div>
+
+  <%= form_with url: bookmarks_path, scope: :bookmark, class: "quick-add mt-5 flex gap-2 rounded-2xl border border-blue-200 dark:border-blue-900 bg-white dark:bg-zinc-900 p-2 shadow-sm focus-within:ring-2 focus-within:ring-blue-500" do |form| %>
+    <%= hidden_field_tag :quick, "1" %>
+    <%= form.label :url, "Paste a link to save it", class: "sr-only", for: "quick-add-url" %>
+    <%= form.text_field :url, id: "quick-add-url", required: true, maxlength: 2048, placeholder: "Paste a link to save it…", autocomplete: "off", inputmode: "url", class: "min-w-0 flex-1 bg-transparent px-3 py-2 outline-none placeholder:text-zinc-400" %>
+    <%= form.submit "Save", class: "shrink-0 rounded-xl px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer" %>
+  <% end %>
 
   <%= render "counts", counts: @counts %>
   <nav class="mt-4 flex flex-wrap gap-2 text-sm" aria-label="Collections and saved views">
@@ -25,7 +34,7 @@
   <div class="mt-6">
     <%= form_with url: bookmarks_path, method: :get, class: "flex flex-col sm:flex-row gap-2" do |form| %>
       <%= form.search_field :q, value: params[:q], placeholder: "Search links, tags, and private notes…", "aria-label": "Search bookmarks", maxlength: 200, data: { shortcut_search: true }, class: "block rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 focus:outline-blue-600 px-3 py-2 w-full min-w-0 shadow-sm" %>
-      <%= form.collection_select :collection_id, @collections, :id, :name, { include_blank: "All collections", selected: params[:collection_id] }, "aria-label": "Filter collection", class: "rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 w-full sm:w-auto max-w-full min-w-0" %>
+      <%= form.collection_select :collection_id, @collections, :id, :name, { include_blank: "All collections", selected: params[:collection_id] }, "aria-label": "Filter collection", class: "rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 w-full sm:w-52 shrink-0 min-w-0" %>
       <%= form.hidden_field :tag, value: params[:tag] %>
       <%= form.hidden_field :filter, value: params[:filter] %>
       <div class="flex gap-2">
@@ -48,9 +57,6 @@
       </span>
     <% end %>
 
-    <% if @pagy.count.positive? %>
-      <span class="ml-auto text-zinc-400 dark:text-zinc-500 font-normal"><%= pluralize(@pagy.count, "bookmark") %></span>
-    <% end %>
   </div>
 
   <% if @top_tags.any? && params[:tag].blank? %>

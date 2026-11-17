@@ -105,6 +105,9 @@ grep -q '^Production-mode smoke passed' "$BACKUP/rehearsal.log" || die "smoke di
 [[ $(schema_version "$CHECK/storage") == "$EXPECTED" ]] || die "rehearsal schema is not $EXPECTED"
 grep '^Production-mode smoke passed' "$BACKUP/rehearsal.log"
 rm -rf "$CHECK" "$BACKUP/rehearsal"
+# Propshaft serves a precompiled manifest even in development; keep the
+# worktree's development server on live assets.
+(cd "$WORK" && as_owner bin/rails assets:clobber >/dev/null)
 
 health() {
   for _ in $(seq 1 45); do

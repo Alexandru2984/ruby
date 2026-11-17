@@ -25,7 +25,8 @@ module Api
         if new_bookmark.save
           render json: bookmark_json(new_bookmark), status: :created
         else
-          render json: { errors: new_bookmark.errors.full_messages }, status: :unprocessable_entity
+          existing = current_user.bookmarks.find_by(url: new_bookmark.url)
+          render json: { errors: new_bookmark.errors.full_messages, existing_id: existing&.id }.compact, status: :unprocessable_entity
         end
       end
 

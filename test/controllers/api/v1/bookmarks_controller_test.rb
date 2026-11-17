@@ -19,6 +19,12 @@ module Api
         assert_match "limit of", response.parsed_body["errors"].join
       end
 
+      test "create returns the existing bookmark id for duplicates" do
+        post api_v1_bookmarks_url, params: { bookmark: { url: bookmarks(:one).url } }, headers: @headers, as: :json
+        assert_response :unprocessable_entity
+        assert_equal bookmarks(:one).id, response.parsed_body["existing_id"]
+      end
+
       test "rejects requests without a token" do
         get api_v1_bookmarks_url, as: :json
         assert_response :unauthorized

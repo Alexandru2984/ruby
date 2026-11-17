@@ -1,40 +1,53 @@
 <% content_for :title, @bookmark.display_title %>
 
 <div class="mx-auto w-full max-w-3xl">
-  <%= link_to "← Back to bookmarks", bookmarks_path, class: "text-sm text-zinc-500 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400" %>
+  <%= link_to "← Back to library", bookmarks_path, class: "text-sm text-zinc-500 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400" %>
 
   <div class="mt-4">
-    <%= render @bookmark %>
+    <%= render "bookmarks/bookmark", bookmark: @bookmark, details: false %>
   </div>
 
-  <% if @bookmark.notes.present? %>
-    <section class="mt-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="notes-heading">
+  <section class="mt-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="notes-heading">
+    <div class="flex items-center justify-between gap-3">
       <h2 id="notes-heading" class="font-semibold">Private notes</h2>
-      <p class="mt-3 whitespace-pre-wrap break-words text-sm text-zinc-600 dark:text-zinc-300"><%= @bookmark.notes %></p>
-    </section>
-  <% end %>
+      <%= link_to @bookmark.notes.present? ? "Edit notes" : "Add notes", edit_bookmark_path(@bookmark, anchor: "bookmark_notes"), class: "action-btn text-sm text-blue-600 dark:text-blue-400" %>
+    </div>
+    <% if @bookmark.notes.present? %>
+      <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-700 dark:text-zinc-300"><%= @bookmark.notes %></p>
+    <% else %>
+      <p class="mt-2 text-sm text-zinc-500">Why did you save this? Notes stay private: never shared, never in RSS.</p>
+    <% end %>
+  </section>
 
-  <dl class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-    <div>
-      <dt class="font-medium text-zinc-500 dark:text-zinc-400">URL</dt>
-      <dd class="mt-1 break-all"><%= link_to @bookmark.url, visit_bookmark_path(@bookmark), target: "_blank", rel: "noopener", class: "text-blue-600 dark:text-blue-400 hover:underline" %></dd>
+  <dl class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+    <div class="sm:col-span-2">
+      <dt class="font-medium text-zinc-500 dark:text-zinc-400">Link</dt>
+      <dd class="mt-1 break-all"><%= link_to @bookmark.url, visit_bookmark_path(@bookmark), target: "_blank", rel: "noopener noreferrer", class: "text-blue-600 dark:text-blue-400 hover:underline" %></dd>
     </div>
     <div>
-      <dt class="font-medium text-zinc-500 dark:text-zinc-400">Added</dt>
+      <dt class="font-medium text-zinc-500 dark:text-zinc-400">Saved</dt>
       <dd class="mt-1"><%= @bookmark.created_at.to_fs(:long) %></dd>
     </div>
     <div>
-      <dt class="font-medium text-zinc-500 dark:text-zinc-400">Visits</dt>
-      <dd class="mt-1"><%= @bookmark.visits_count %></dd>
+      <dt class="font-medium text-zinc-500 dark:text-zinc-400">Reading</dt>
+      <dd class="mt-1"><%= @bookmark.read? ? "Read #{time_ago_in_words(@bookmark.read_at)} ago" : "In your reading list" %></dd>
     </div>
     <div>
-      <dt class="font-medium text-zinc-500 dark:text-zinc-400">Last visited</dt>
-      <dd class="mt-1"><%= @bookmark.last_visited_at ? @bookmark.last_visited_at.to_fs(:long) : "never" %></dd>
+      <dt class="font-medium text-zinc-500 dark:text-zinc-400">Visits</dt>
+      <dd class="mt-1"><%= @bookmark.visits_count %><%= " · last #{time_ago_in_words(@bookmark.last_visited_at)} ago" if @bookmark.last_visited_at %></dd>
+    </div>
+    <div>
+      <dt class="font-medium text-zinc-500 dark:text-zinc-400">Link health</dt>
+      <dd class="mt-1">
+        <% if @bookmark.link_checked_at.nil? %>Not checked yet
+        <% elsif @bookmark.link_broken? %><span class="text-red-600 dark:text-red-400">Broken</span> (checked <%= time_ago_in_words(@bookmark.link_checked_at) %> ago)
+        <% else %><span class="text-emerald-600 dark:text-emerald-400">Working</span> (checked <%= time_ago_in_words(@bookmark.link_checked_at) %> ago)<% end %>
+      </dd>
     </div>
   </dl>
 
   <div class="mt-6 flex flex-col sm:flex-row gap-2">
-    <%= link_to "Edit this bookmark", edit_bookmark_path(@bookmark), class: button_classes(:secondary) %>
-    <%= button_to "Destroy this bookmark", @bookmark, method: :delete, form_class: "contents", class: "w-full sm:w-auto #{button_classes(:danger)}", data: { turbo_confirm: "Are you sure?" } %>
+    <%= link_to "Edit bookmark", edit_bookmark_path(@bookmark), class: button_classes(:secondary) %>
+    <%= button_to "Delete bookmark", @bookmark, method: :delete, form_class: "contents", class: "w-full sm:w-auto #{button_classes(:danger)}", data: { turbo_confirm: "Delete this bookmark permanently? Its notes are deleted too." } %>
   </div>
 </div>
