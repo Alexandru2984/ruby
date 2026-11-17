@@ -133,3 +133,31 @@ ownership `bookmarksapp:bookmarksapp` with mode 0600.
 
 First verified run: 2026-11-18 01:26 EET, 4 databases, upload → download →
 restore proof passed.
+
+## Library organization and two-step sign-in — 2026-11-18, 01:30 Europe/Bucharest
+
+Released `e198335` (collections, saved views, tag rename/merge) and `220e24f`
+(authenticator two-step sign-in) on top of `e110f9b`. Local CI: 223 tests /
+1008 assertions and seven browser scenarios / 86 assertions, plus style and
+security scans. The production smoke, now covering collections and a full
+enroll → password-only login stops at challenge → recovery-code sign-in flow,
+passed on an isolated copy of all four databases after their migration.
+
+Backup before migration: `/var/backups/bookmarks/release-20261118-mfa-final`
+(root-only, taken with the service stopped).
+
+**Incident and procedure fix:** the first live migration attempt failed at
+namespace setup because `/run/bookmarks` is the service's `RuntimeDirectory`
+and systemd deletes it when bookmarks.service stops. The new code ran for about
+two minutes against the old schema; logs show only one uptime probe of `/`
+(302, no database access) in that window. The service was stopped again, the
+migration applied with a dedicated temporary directory, and checks repeated.
+For future releases, bind a dedicated directory (for example
+`/run/bookmarks-migrate-tmp`, owned by bookmarksapp, mode 0700) to the
+checkout's `tmp` in the migration unit, verify `schema_migrations` **before**
+starting the service, and abort the release script on any failed step.
+
+Public checks after release: `/up`, login, about, robots and sitemap return
+200; the API returns 401 without a key; cookies are Secure/HttpOnly; one nonce
+CSP; no-store, no-referrer and noindex; no analytics on authentication pages.
+Foreign key checks are clean. The isolated rehearsal copy was removed.
