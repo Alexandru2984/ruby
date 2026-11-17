@@ -6,7 +6,7 @@ class SecurityTest < ActionDispatch::IntegrationTest
     get settings_path
     assert_response :success
     assert_includes response.headers["Cache-Control"], "no-store"
-    assert_equal "no-referrer", response.headers["Referrer-Policy"]
+    assert_equal "same-origin", response.headers["Referrer-Policy"]
     assert_includes response.headers["X-Robots-Tag"], "noindex"
     script_policy = response.headers["Content-Security-Policy"].split(";").find { |rule| rule.include?("script-src") }
     assert_includes script_policy, "'nonce-"

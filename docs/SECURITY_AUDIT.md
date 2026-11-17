@@ -166,3 +166,15 @@ follow-up work; this release does not claim to complete those controls.
 Accepted risk: registration reveals whether an email address already has an
 account ("has already been taken"). Avoiding this needs email-verified
 sign-up; keep `DISABLE_SIGNUPS` set if the instance is private.
+
+### Incident: browser form posts rejected (2026-11-18, ~01:30–02:05 EET)
+
+`Referrer-Policy: no-referrer` makes browsers serialize the `Origin` of native
+form submissions as `null`, and Rails' origin-based CSRF check rejects them.
+Turbo's `fetch` submissions were unaffected, which hid the problem until the
+two-step release disabled Turbo on authentication and settings pages: from
+then on real browsers could not sign in. Tests run with CSRF disabled and the
+smoke script sends no `Origin`, so neither caught it; a headless Chrome probe
+against production did. Fix: `Referrer-Policy: same-origin` in Rails and the
+vhost (no referrer is still sent to other sites), a browser test with CSRF
+protection enabled, and a release check that rejects `no-referrer`.

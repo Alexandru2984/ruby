@@ -29,7 +29,10 @@ class ApplicationController < ActionController::Base
 
     def protect_private_response
       response.headers["Cache-Control"] = "private, no-store"
-      response.headers["Referrer-Policy"] = "no-referrer"
+      # same-origin, not no-referrer: with no-referrer browsers send
+      # `Origin: null` on form posts and Rails' CSRF origin check rejects
+      # every login and mutation. Cross-site requests still get no referrer.
+      response.headers["Referrer-Policy"] = "same-origin"
       response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
     end
 
