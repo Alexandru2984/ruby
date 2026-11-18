@@ -60,7 +60,7 @@
           <% if authenticated? %>
             <button type="button" data-action="palette#open" class="nav-link text-sm text-zinc-500 dark:text-zinc-400 lg:border lg:border-zinc-200 lg:dark:border-zinc-700 lg:min-w-44 lg:justify-between" aria-label="Search bookmarks and actions">
               <span class="flex items-center gap-2"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.7"/><path d="m13.5 13.5 3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="hidden lg:inline">Search…</span></span>
-              <kbd class="hidden lg:inline-block">Ctrl K</kbd>
+              <span class="hidden lg:inline" aria-hidden="true"><kbd>Ctrl K</kbd></span>
             </button>
           <% end %>
           <label class="sr-only" for="appearance">Appearance</label>
@@ -106,7 +106,7 @@
       </dialog>
       <dialog data-shortcuts-target="help" aria-labelledby="shortcuts-title" class="shortcuts-dialog rounded-2xl p-6 w-full max-w-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">
         <div class="flex justify-between items-center gap-4"><h2 id="shortcuts-title" class="text-lg font-bold">Keyboard shortcuts</h2><button type="button" data-action="shortcuts#close" class="nav-link" aria-label="Close shortcuts">×</button></div>
-        <dl class="mt-5 space-y-4 text-sm"><div class="flex justify-between"><dt>Command palette</dt><dd><kbd>Ctrl K</kbd> / <kbd>⌘ K</kbd></dd></div><div class="flex justify-between"><dt>Search your library</dt><dd><kbd>/</kbd></dd></div><div class="flex justify-between"><dt>New bookmark</dt><dd><kbd>N</kbd></dd></div><div class="flex justify-between"><dt>Show shortcuts</dt><dd><kbd>?</kbd></dd></div><div class="flex justify-between"><dt>Close this dialog</dt><dd><kbd>Esc</kbd></dd></div></dl>
+        <dl class="mt-5 space-y-4 text-sm"><div class="flex justify-between"><dt>Next / previous bookmark</dt><dd><kbd>j</kbd> / <kbd>k</kbd></dd></div><div class="flex justify-between"><dt>Open the focused bookmark</dt><dd><kbd>Enter</kbd></dd></div><div class="flex justify-between"><dt>Command palette</dt><dd><kbd>Ctrl K</kbd> / <kbd>⌘ K</kbd></dd></div><div class="flex justify-between"><dt>Search your library</dt><dd><kbd>/</kbd></dd></div><div class="flex justify-between"><dt>New bookmark</dt><dd><kbd>N</kbd></dd></div><div class="flex justify-between"><dt>Show shortcuts</dt><dd><kbd>?</kbd></dd></div><div class="flex justify-between"><dt>Close this dialog</dt><dd><kbd>Esc</kbd></dd></div></dl>
       </dialog>
     <% end %>
     <footer class="mx-auto max-w-6xl w-full px-4 sm:px-6 py-6 border-t border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500 dark:text-zinc-400">

@@ -22,8 +22,12 @@ client.host!(ENV.fetch("APP_HOST", "ruby.micutu.com"))
 client.https!
 
 check = ->(condition, message) { raise message unless condition }
-csrf = ->(action) do
-  form = Nokogiri::HTML(client.response.body).css("form[action]").find { |node| URI.parse(node["action"]).path == action }
+# Per-form tokens are bound to the action and the (possibly overridden) method.
+csrf = ->(action, method = nil) do
+  form = Nokogiri::HTML(client.response.body).css("form[action]").find do |node|
+    URI.parse(node["action"]).path == action &&
+      (method.nil? || (node.at_css("input[name='_method']")&.[]("value") || node["method"]).to_s.casecmp?(method))
+  end
   form&.at_css("input[name='authenticity_token']")&.[]("value") || raise("Missing CSRF form: #{action}")
 end
 
@@ -67,6 +71,21 @@ check.call(client.response.redirect? && user.collections.exists?(name: "Release 
 client.get("/library")
 check.call(client.response.status == 200 && client.response.body.include?("Release shelf"), "Library page failed")
 
+shelf = user.collections.find_by!(name: "Release shelf")
+bookmark.update!(collection: shelf)
+share_path = "/collections/#{shelf.id}/share"
+client.post(share_path, params: { authenticity_token: csrf.call(share_path, "post") })
+check.call(client.response.redirect? && shelf.reload.shared?, "Collection sharing failed")
+shared_path = "/shared/collections/#{shelf.share_token}"
+client.get(shared_path)
+check.call(client.response.status == 200 && client.response.body.include?("Release verification"), "Shared collection page failed")
+check.call(!client.response.body.include?("PRIVATE-RELEASE-NOTE"), "Shared collection leaked private notes")
+client.get("/library")
+client.delete(share_path, params: { authenticity_token: csrf.call(share_path, "delete") })
+check.call(client.response.redirect? && !shelf.reload.shared?, "Stopping collection sharing failed")
+client.get(shared_path)
+check.call(client.response.status == 404, "Unshared collection link still works")
+
 # Two-step sign-in: a password alone must stop at the challenge afterwards.
 client.get("/two_factor/new")
 client.post("/two_factor", params: { authenticity_token: csrf.call("/two_factor"), current_password: password })
@@ -97,4 +116,4 @@ client.get("/shared/#{user.public_token}.rss")
 check.call(client.response.status == 200 && !client.response.body.include?("PRIVATE-RELEASE-NOTE"), "RSS leaked notes or failed")
 client.get("/sitemap.xml")
 check.call(client.response.status == 200 && Nokogiri::XML(client.response.body).css("loc").size == 1, "Sitemap failed")
-puts "Production-mode smoke passed: secure cookies, login, six pages, save, private notes, reading action, one-time API keys, read-only access, collections, two-step sign-in with recovery code, sharing, RSS and sitemap."
+puts "Production-mode smoke passed: secure cookies, login, six pages, save, private notes, reading action, one-time API keys, read-only access, collections, secret collection links, two-step sign-in with recovery code, sharing, RSS and sitemap."

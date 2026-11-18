@@ -5,11 +5,9 @@
   <section id="collections" class="scroll-mt-24" aria-labelledby="collections-heading">
     <div class="flex flex-wrap justify-between items-center gap-3"><h2 id="collections-heading" class="text-xl font-bold">Collections</h2><%= link_to "New collection", new_collection_path, class: button_classes(:primary) %></div>
     <div class="mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      <% @collections.each do |collection| %><article class="min-w-0 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-        <h3 class="font-semibold break-words"><%= link_to collection.name, collection_path(collection), class: "hover:text-blue-600" %></h3>
-        <p class="mt-2 text-sm text-zinc-500 break-words"><%= collection.description %></p><p class="mt-3 text-xs text-zinc-500"><%= pluralize(collection.bookmarks_count, "bookmark") %></p>
-        <div class="mt-4 flex flex-wrap gap-2 text-sm"><%= link_to "Edit collection", edit_collection_path(collection), class: button_classes(:secondary) %><%= button_to "Remove collection", collection, method: :delete, class: button_classes(:secondary), data: { turbo_confirm: "Remove this collection? All bookmarks will be kept." } %></div>
-      </article><% end %>
+      <% @collections.each do |collection| %>
+        <%= render "library/collection", collection: collection %>
+      <% end %>
     </div>
     <% if @collections.empty? %><p class="mt-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-6 text-sm text-zinc-500">Create your first collection, then choose it when saving a bookmark or move selected links into it.</p><% end %>
   </section>

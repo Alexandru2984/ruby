@@ -46,3 +46,7 @@ kbd { display: inline-block; border: 1px solid #a1a1aa66; border-bottom-width: 2
 [aria-selected="true"] > .palette-option { background: #eff6ff; color: #1d4ed8; }
 [data-theme="dark"] [aria-selected="true"] > .palette-option { background: #172554; color: #bfdbfe; }
 .palette-dialog input:focus-visible { outline: none; }
+
+.bookmark-card { scroll-margin: 6rem 0 1.5rem; }
+.bookmark-card:has(h2 a:focus-visible) { outline: 2px solid #2563eb; outline-offset: 2px; }
+.bookmark-card h2 a:focus-visible { outline: none; }

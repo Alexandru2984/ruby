@@ -4,7 +4,7 @@ require "action_controller/log_subscriber"
 # secret-bearing paths and redirect destinations. Keep response URLs intact.
 module PrivateRequestPaths
   def filtered_path
-    super.sub(%r{\A/(passwords|shared)/[^/?]+}, '/\1/[FILTERED]')
+    super.sub(%r{\A/(passwords|shared/collections|shared)/[^/?]+}, '/\1/[FILTERED]')
   end
 end
 ActionDispatch::Request.prepend(PrivateRequestPaths)

@@ -28,7 +28,9 @@ Rails.application.routes.draw do
   resource :import, only: %i[ new create ]
   resource :library, only: :show, controller: "library"
   resource :palette, only: :show, controller: "palette"
-  resources :collections, except: :index
+  resources :collections, except: :index do
+    resource :share, only: %i[ create destroy ], controller: "collection_shares"
+  end
   resources :saved_searches, except: :index
   resources :tags, only: %i[ edit update destroy ]
   resource :settings, only: :show
@@ -45,6 +47,7 @@ Rails.application.routes.draw do
   post "api_token", to: "api_tokens#create", as: :legacy_api_token
   delete "api_token", to: "api_tokens#destroy_legacy"
   resource :public_share, only: %i[ create destroy ]
+  get "shared/collections/:token" => "shared_collections#show", as: :shared_collection
   get "shared/:token" => "shared_bookmarks#show", as: :shared_bookmarks
 
   namespace :api do

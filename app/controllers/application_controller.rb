@@ -9,7 +9,7 @@ class ApplicationController < ActionController::Base
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
-  SENSITIVE_CONTROLLERS = %w[settings passwords shared_bookmarks api_tokens two_factor login_challenges sessions registrations].freeze
+  SENSITIVE_CONTROLLERS = %w[settings passwords shared_bookmarks shared_collections api_tokens two_factor login_challenges sessions registrations].freeze
   helper_method :signups_enabled?, :sensitive_page?
   content_security_policy do |policy|
     if sensitive_page?

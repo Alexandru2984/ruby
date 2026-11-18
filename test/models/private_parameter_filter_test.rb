@@ -13,11 +13,11 @@ class PrivateParameterFilterTest < ActiveSupport::TestCase
   end
 
   test "secret paths are redacted only in their logging representation" do
-    [ "/passwords/private-secret/edit", "/shared/private-secret.rss" ].each do |path|
+    [ "/passwords/private-secret/edit", "/shared/private-secret.rss", "/shared/collections/private-secret", "/shared/collections/private-secret.rss?page=2" ].each do |path|
       request = ActionDispatch::Request.new(Rack::MockRequest.env_for(path))
       assert_not_includes request.filtered_path, "private-secret"
       assert_includes request.filtered_path, "[FILTERED]"
-      assert_equal path, request.path
+      assert_equal path.split("?").first, request.path
     end
   end
 
