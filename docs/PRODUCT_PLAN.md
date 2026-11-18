@@ -129,3 +129,25 @@ irreversible-migration details. MFA/passkeys and off-host backups remain open.
 Strict viewport tests also exposed narrow-header overflow that mobile viewport
 expansion had masked. The compact menu now fits 320 px and full navigation
 waits until the larger breakpoint. Non-production browser runs omit analytics.
+
+## Second product round — 2026-11-18
+
+Delivered from the later roadmap and released as `20261118-144816`:
+
+- **Import preview and JSON restore:** choosing a file shows a dry run (new,
+  already saved, invalid, over limit, what will be restored, a sample). JSON
+  exports now round-trip notes, reading state, favorites, archive, visits,
+  collections and pending reminders. One run saves at most 500 bookmarks
+  (measured about 6 s on this host without YJIT); importing the same file
+  again continues, because duplicates are skipped.
+- **Tag suggestions:** a combobox for the tag being typed plus one-tap chips
+  for the ten most used tags.
+- **Snooze:** tomorrow, in 3 days, next week or next month. Snoozed links
+  leave the default and To read views, appear under Snoozed, and come back in
+  a "Back from snooze" panel until read or dismissed. The API still lists
+  them, with `snoozed_until`.
+- **Undo** for archiving and snoozing, from the confirmation message.
+
+Still open: email digests (need verified SMTP delivery and preferences),
+passkeys, a full-text index once library sizes justify it, and a background
+import for very large files (the current limit keeps requests short instead).

@@ -178,3 +178,12 @@ smoke script sends no `Origin`, so neither caught it; a headless Chrome probe
 against production did. Fix: `Referrer-Policy: same-origin` in Rails and the
 vhost (no referrer is still sent to other sites), a browser test with CSRF
 protection enabled, and a release check that rejects `no-referrer`.
+
+## Attack-surface review — 2026-11-18 (second round)
+
+| Finding | Risk | Fix |
+| --- | --- | --- |
+| Unused frameworks left public endpoints | `require "rails/all"` mounted Active Storage direct uploads and disk service, Action Mailbox ingresses and the conductor (403 in production) although the app has no attachment or inbound-mail tables. Each is code reachable from the internet with no product value. | Only the frameworks in use are loaded; the routes no longer exist (404 verified in production). The unused image-processing gems were removed. |
+| `/cable` websocket endpoint mounted with a weaker sign-in check | The connection accepted any session id, including expired sessions and password-only sessions still waiting for a second factor. No channel exists, so nothing could be read, but it held long-lived connections for no purpose. | `/cable` is not mounted; the connection now applies the same expiry and two-step rules as browser sign-in (tested). |
+| Import preview as a new write-capable path | Previewing a file must not save, lock the database or enqueue outbound requests. | The preview is a read-only dry run (validation only, no transaction), rate-limited separately, CSRF-protected with the page token, and checked by the release smoke. |
+| Undo button driven by flash | A flash that carried a path could become an open redirect or arbitrary action. | The flash names one of two allowed reversals and a numeric id; the controller still scopes the record to its owner. |

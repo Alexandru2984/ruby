@@ -179,3 +179,16 @@ Public checks after release: `/up`, login, about, robots and sitemap return
 200; the API returns 401 without a key; cookies are Secure/HttpOnly; one nonce
 CSP; no-store, no-referrer and noindex; no analytics on authentication pages.
 Foreign key checks are clean. The isolated rehearsal copy was removed.
+
+## Release 20261118-144816
+
+Released `fec2c4a` on top of `e09ed7e`: framework attack-surface reduction,
+tag suggestions, JSON restore with dry-run preview, snooze and undo.
+Migration `20261118150000` adds `bookmarks.snoozed_until` (nullable, indexed
+with `user_id`). Local CI: 287 tests / 1370 assertions and 16 browser
+scenarios / 156 assertions. The rehearsal smoke on a copy of the live
+databases additionally covered snooze, the import preview with the page's
+CSRF meta token and a real JSON restore. Public checks and the real-browser
+probe passed; the removed framework endpoints return 404.
+
+Backup before migration: `/var/backups/bookmarks/release-20261118-144816/final`.
