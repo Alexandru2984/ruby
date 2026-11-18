@@ -63,3 +63,6 @@ kbd { display: inline-block; border: 1px solid #a1a1aa66; border-bottom-width: 2
 [data-theme="dark"] .tag-chip { border-color: #3f3f46; color: #d4d4d8; }
 [data-theme="dark"] .tag-chip:hover { border-color: #60a5fa; color: #93c5fd; }
 [data-theme="dark"] .tag-chip[aria-pressed="true"] { background: #2563eb; border-color: #2563eb; color: white; }
+
+.snooze-menu form { display: block; }
+.action-menu .snooze-options { position: static; width: auto; margin: 0 0 .25rem .75rem; padding: 0; border: 0; box-shadow: none; background: transparent; }

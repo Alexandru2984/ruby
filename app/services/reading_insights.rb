@@ -56,7 +56,7 @@ class ReadingInsights
   def read_this_week = calendar.last.sum(&:read)
 
   def oldest_unread
-    @user.bookmarks.active.unread.order(:created_at, :id).first
+    @user.bookmarks.active.unread.awake.order(:created_at, :id).first
   end
 
   private

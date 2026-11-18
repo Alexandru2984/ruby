@@ -18,6 +18,7 @@ class BookmarkExport
             archived: bookmark.archived?,
             visits: bookmark.visits_count,
             last_visited_at: bookmark.last_visited_at&.iso8601,
+            snoozed_until: bookmark.snoozed_until&.iso8601,
             collection: bookmark.collection&.name,
             created_at: bookmark.created_at.iso8601
           }

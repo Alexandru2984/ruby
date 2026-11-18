@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_18_030000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_18_150000) do
   create_table "api_tokens", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "name", null: false
@@ -45,10 +45,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_18_030000) do
     t.text "notes"
     t.datetime "read_at"
     t.integer "collection_id"
+    t.datetime "snoozed_until"
     t.index ["collection_id"], name: "index_bookmarks_on_collection_id"
     t.index ["user_id", "archived_at", "read_at"], name: "index_bookmarks_on_user_id_and_archived_at_and_read_at"
     t.index ["user_id", "collection_id", "archived_at"], name: "index_bookmarks_on_user_id_and_collection_id_and_archived_at"
     t.index ["user_id", "created_at"], name: "index_bookmarks_on_user_id_and_created_at"
+    t.index ["user_id", "snoozed_until"], name: "index_bookmarks_on_user_id_and_snoozed_until"
     t.index ["user_id", "url"], name: "index_bookmarks_on_user_id_and_url", unique: true
     t.index ["user_id"], name: "index_bookmarks_on_user_id"
   end

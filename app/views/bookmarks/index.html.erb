@@ -46,6 +46,7 @@
 
   <div class="mt-4 flex flex-wrap items-center gap-2 text-sm font-medium">
     <% BookmarkQuery::FILTERS.each do |key, label| %>
+      <% label = "#{label} · #{@snoozed_count}" if key == "snoozed" && @snoozed_count.positive? %>
       <%= link_to label, bookmarks_path(filter: key.presence, tag: params[:tag], q: params[:q], sort: params[:sort], collection_id: params[:collection_id]), aria: { current: params[:filter].to_s == key ? "page" : nil }, class: ["rounded-full px-3 py-2", params[:filter].to_s == key ? "bg-blue-600 text-white" : "bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"] %>
     <% end %>
     <%= link_to "Rediscover a link ↗", rediscover_bookmarks_path(q: params[:q], tag: params[:tag], filter: params[:filter], collection_id: params[:collection_id]), class: "rounded-full px-3 py-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950" %>
@@ -71,6 +72,8 @@
       <button type="button" disabled data-action="density#toggle" data-density-target="toggle" aria-pressed="false" class="rounded-lg px-3 py-2.5 border border-zinc-200 dark:border-zinc-700 cursor-pointer hover:text-blue-600">Compact view</button>
     </div>
   <% end %>
+
+  <%= render "back_from_snooze", bookmarks: @back_from_snooze if @back_from_snooze.any? %>
 
   <%= render "results", bookmarks: @bookmarks, pagy: @pagy %>
 

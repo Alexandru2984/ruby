@@ -1,7 +1,7 @@
 class BookmarksController < ApplicationController
   RECHECK_COOLDOWN = 10.minutes
 
-  before_action :set_bookmark, only: %i[ show edit update destroy visit toggle_favorite toggle_read archive unarchive recheck ]
+  before_action :set_bookmark, only: %i[ show edit update destroy visit toggle_favorite toggle_read archive unarchive recheck snooze unsnooze ]
   rate_limit to: 30, within: 1.minute, only: :create, by: -> { Current.user.id },
              with: -> { head :too_many_requests }
   rate_limit to: 20, within: 10.minutes, only: :recheck, name: "recheck", by: -> { Current.user.id },
@@ -9,7 +9,9 @@ class BookmarksController < ApplicationController
 
   # GET /bookmarks or /bookmarks.json
   def index
-    @pagy, @bookmarks = pagy(BookmarkQuery.call(Current.user, params))
+    @pagy, @bookmarks = pagy(BookmarkQuery.call(Current.user, params, hide_snoozed: true))
+    @back_from_snooze = back_from_snooze
+    @snoozed_count = Current.user.bookmarks.active.snoozed.count
     @collections = Current.user.collections.alphabetical
     @saved_searches = Current.user.saved_searches.order(:name)
     @counts = library_counts
@@ -17,7 +19,7 @@ class BookmarksController < ApplicationController
   end
 
   def rediscover
-    scope = BookmarkQuery.call(Current.user, params).active
+    scope = BookmarkQuery.call(Current.user, params, hide_snoozed: true).active
     count = scope.count
     if count.positive?
       redirect_to bookmark_path(scope.offset(SecureRandom.random_number(count)).first)
@@ -112,11 +114,11 @@ class BookmarksController < ApplicationController
     subject = "#{selected.count} #{"bookmark".pluralize(selected.count)}"
 
     notice = case params[:bulk_action]
-    when "archive"    then selected.update_all(archived_at: Time.current, updated_at: Time.current) && "Archived #{subject}."
+    when "archive"    then selected.update_all(archived_at: Time.current, snoozed_until: nil, updated_at: Time.current) && "Archived #{subject}."
     when "unarchive"  then selected.update_all(archived_at: nil, updated_at: Time.current) && "Restored #{subject}."
     when "favorite"   then selected.update_all(favorite: true, updated_at: Time.current) && "Favorited #{subject}."
     when "unfavorite" then selected.update_all(favorite: false, updated_at: Time.current) && "Unfavorited #{subject}."
-    when "read"       then selected.update_all(read_at: Time.current, updated_at: Time.current) && "Marked #{subject} as read."
+    when "read"       then selected.update_all(read_at: Time.current, snoozed_until: nil, updated_at: Time.current) && "Marked #{subject} as read."
     when "unread"     then selected.update_all(read_at: nil, updated_at: Time.current) && "Moved #{subject} to your reading list."
     when "move"
       target = params[:target_collection_id].present? ? Current.user.collections.find(params[:target_collection_id]) : nil
@@ -157,7 +159,8 @@ class BookmarksController < ApplicationController
   end
 
   def toggle_read
-    @bookmark.update!(read_at: @bookmark.read? ? nil : Time.current)
+    # Reading a snoozed or returning link also settles its reminder.
+    @bookmark.update!(@bookmark.read? ? { read_at: nil } : { read_at: Time.current, snoozed_until: nil })
     render_bookmark_change
   end
 
@@ -165,6 +168,31 @@ class BookmarksController < ApplicationController
   def archive
     @bookmark.archive!
     redirect_to bookmark_return_path, status: :see_other, notice: "Bookmark archived."
+  end
+
+  # PATCH /bookmarks/1/snooze?for=1d|3d|1w|1m
+  def snooze
+    choice = params[:for].to_s
+    unless Bookmark::SNOOZE_CHOICES.key?(choice) && !@bookmark.archived?
+      return redirect_to bookmark_return_path, status: :see_other, alert: "That bookmark cannot be snoozed like that."
+    end
+    @bookmark.snooze!(choice)
+    redirect_to bookmark_return_path, status: :see_other,
+      notice: "Snoozed. It comes back #{Bookmark::SNOOZE_CHOICES.fetch(choice).first.downcase} (#{helpers.l(@bookmark.snoozed_until.to_date, format: :long)})."
+  end
+
+  # PATCH /bookmarks/1/unsnooze[?read=1] — wakes a snoozed link now, or
+  # settles one that came back (optionally marking it read).
+  def unsnooze
+    was_snoozed = @bookmark.snoozed?
+    attributes = { snoozed_until: nil }
+    attributes[:read_at] = @bookmark.read_at || Time.current if params[:read] == "1"
+    @bookmark.update!(attributes)
+    notice = if params[:read] == "1" then "Marked read."
+    elsif was_snoozed then "Back in your reading list."
+    else "Reminder cleared."
+    end
+    redirect_to bookmark_return_path, status: :see_other, notice: notice
   end
 
   # PATCH /bookmarks/1/unarchive
@@ -193,16 +221,23 @@ class BookmarksController < ApplicationController
       bookmarks_path(options)
     end
 
+    # Links whose snooze ended, shown above the default view until read or
+    # dismissed. Only on the plain first page so it never hides search results.
+    def back_from_snooze
+      return Bookmark.none if params.values_at(:q, :tag, :collection_id).any?(&:present?) || params[:filter].present? || params[:page].to_i > 1
+      Current.user.bookmarks.active.back_from_snooze.order(snoozed_until: :desc, id: :desc).limit(5)
+    end
+
     def library_counts
       active = Current.user.bookmarks.active
-      { total: active.count, unread: active.unread.count, favorites: active.favorites.count }
+      { total: active.count, unread: active.unread.awake.count, favorites: active.favorites.count }
     end
 
     def render_bookmark_change
       respond_to do |format|
         format.turbo_stream do
           if params[:selectable] == "1"
-            @pagy, @bookmarks = pagy(BookmarkQuery.call(Current.user, params))
+            @pagy, @bookmarks = pagy(BookmarkQuery.call(Current.user, params, hide_snoozed: true))
             bookmark_stream = turbo_stream.replace("bookmarks-results", partial: "bookmarks/results", locals: { bookmarks: @bookmarks, pagy: @pagy })
           else
             bookmark_stream = turbo_stream.replace(@bookmark, partial: "bookmarks/bookmark", locals: { bookmark: @bookmark, selectable: false })

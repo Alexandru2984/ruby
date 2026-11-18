@@ -53,6 +53,16 @@ check.call(client.response.status == 200 && client.response.body.include?("PRIVA
 client.patch("/bookmarks/#{bookmark.id}/toggle_read", params: { authenticity_token: csrf.call("/bookmarks/#{bookmark.id}/toggle_read") })
 check.call(client.response.redirect? && bookmark.reload.read?, "Reading action failed")
 
+client.get("/bookmarks")
+snooze_path = "/bookmarks/#{bookmark.id}/snooze"
+client.patch(snooze_path, params: { for: "1d", authenticity_token: csrf.call(snooze_path, "patch") })
+check.call(client.response.redirect? && bookmark.reload.snoozed?, "Snooze failed")
+client.get("/bookmarks?filter=snoozed")
+check.call(client.response.body.include?("bookmark_#{bookmark.id}"), "Snoozed view failed")
+unsnooze_path = "/bookmarks/#{bookmark.id}/unsnooze"
+client.patch(unsnooze_path, params: { authenticity_token: csrf.call(unsnooze_path, "patch") })
+check.call(client.response.redirect? && bookmark.reload.snoozed_until.nil?, "Unsnooze failed")
+
 client.get("/settings")
 client.post("/api_tokens", params: { authenticity_token: csrf.call("/api_tokens"), api_token: { name: "Smoke reader", access: "read", lifetime: "30", current_password: password } })
 check.call(client.response.status == 201, "API key generation failed")
@@ -130,4 +140,4 @@ client.get("/shared/#{user.public_token}.rss")
 check.call(client.response.status == 200 && !client.response.body.include?("PRIVATE-RELEASE-NOTE"), "RSS leaked notes or failed")
 client.get("/sitemap.xml")
 check.call(client.response.status == 200 && Nokogiri::XML(client.response.body).css("loc").size == 1, "Sitemap failed")
-puts "Production-mode smoke passed: secure cookies, login, six pages, save, private notes, reading action, one-time API keys, read-only access, collections, secret collection links, import preview and JSON restore, two-step sign-in with recovery code, sharing, RSS and sitemap."
+puts "Production-mode smoke passed: secure cookies, login, six pages, save, private notes, reading action, snooze, one-time API keys, read-only access, collections, secret collection links, import preview and JSON restore, two-step sign-in with recovery code, sharing, RSS and sitemap."

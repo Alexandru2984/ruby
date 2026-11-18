@@ -184,6 +184,7 @@ class BookmarkImport
         archived_at: item["archived"] == true ? Time.current : nil,
         visits_count: item["visits"].is_a?(Integer) ? item["visits"].clamp(0, MAX_VISITS) : nil,
         last_visited_at: iso_time(item["last_visited_at"]),
+        snoozed_until: snooze_time(item["snoozed_until"]),
         created_at: iso_time(item["created_at"]),
         collection_name: text(item["collection"])
       }
@@ -198,6 +199,14 @@ class BookmarkImport
       when Array then value.grep(String).join(",")
       when String then value
       end
+    end
+
+    # Only a reminder that is still ahead is worth restoring.
+    def snooze_time(value)
+      time = Time.zone.iso8601(value) if value.is_a?(String)
+      time if time&.between?(Time.current, Bookmark::MAX_SNOOZE.from_now)
+    rescue ArgumentError
+      nil
     end
 
     def iso_time(value)

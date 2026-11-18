@@ -59,6 +59,21 @@ class Bookmark < ApplicationRecord
 
   SORTS = %w[newest oldest title most_visited recently_visited].freeze
 
+  # "Remind me later": a snoozed link leaves the reading list until it is due,
+  # then comes back on its own. Durations, not clock times, so there is no
+  # time zone to get wrong.
+  SNOOZE_CHOICES = {
+    "1d" => [ "Tomorrow", 1.day ],
+    "3d" => [ "In 3 days", 3.days ],
+    "1w" => [ "Next week", 1.week ],
+    "1m" => [ "Next month", 1.month ]
+  }.freeze
+  MAX_SNOOZE = 1.year
+
+  scope :snoozed, -> { where(arel_table[:snoozed_until].gt(Time.current)) }
+  scope :awake, -> { where(arel_table[:snoozed_until].eq(nil).or(arel_table[:snoozed_until].lteq(Time.current))) }
+  scope :back_from_snooze, -> { where(arel_table[:snoozed_until].lteq(Time.current)) }
+
   # Case-insensitive substring match across title, url and description.
   def self.search(query)
     q = "%#{sanitize_sql_like(query.to_s.strip)}%"
@@ -92,8 +107,21 @@ class Bookmark < ApplicationRecord
     link_status == "broken"
   end
 
+  def snoozed?
+    snoozed_until&.future? || false
+  end
+
+  def back_from_snooze?
+    snoozed_until.present? && !snoozed?
+  end
+
+  def snooze!(choice)
+    _label, duration = SNOOZE_CHOICES.fetch(choice)
+    update!(snoozed_until: duration.from_now)
+  end
+
   def archive!
-    update!(archived_at: Time.current)
+    update!(archived_at: Time.current, snoozed_until: nil)
   end
 
   def unarchive!

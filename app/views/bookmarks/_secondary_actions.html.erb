@@ -9,5 +9,21 @@
   <%= button_to "Restore", unarchive_bookmark_path(bookmark), method: :patch, params: bookmark_view_params, form_class: "inline-flex", class: "action-btn" %>
   <%= button_to "Delete", bookmark, method: :delete, form_class: "inline-flex", data: { turbo_confirm: "Permanently delete this bookmark?" }, class: "action-btn action-btn-danger" %>
 <% else %>
+  <% if bookmark.snoozed? %>
+    <%= button_to "Unsnooze", unsnooze_bookmark_path(bookmark), method: :patch, params: bookmark_view_params, form_class: "inline-flex", class: "action-btn" %>
+  <% else %>
+    <details class="snooze-menu relative" data-controller="navigation" data-action="click@window->navigation#outside keydown.esc@window->navigation#close">
+      <summary class="action-btn list-none" aria-label="Snooze <%= bookmark.display_title %>">Snooze <span aria-hidden="true">▾</span></summary>
+      <div class="snooze-options absolute left-0 top-full z-20 mt-2 w-44 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-1.5 shadow-xl">
+        <p class="px-2.5 pt-1 pb-1.5 text-xs text-zinc-500 dark:text-zinc-400">Bring it back…</p>
+        <%= form_with url: snooze_bookmark_path(bookmark), method: :patch do %>
+          <% bookmark_view_params.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
+          <% Bookmark::SNOOZE_CHOICES.each do |key, (label, _duration)| %>
+            <button type="submit" name="for" value="<%= key %>" class="action-btn w-full"><%= label %></button>
+          <% end %>
+        <% end %>
+      </div>
+    </details>
+  <% end %>
   <%= button_to "Archive", archive_bookmark_path(bookmark), method: :patch, params: bookmark_view_params, form_class: "inline-flex", class: "action-btn" %>
 <% end %>

@@ -23,6 +23,8 @@ Rails.application.routes.draw do
       patch :archive
       patch :unarchive
       patch :recheck
+      patch :snooze
+      patch :unsnooze
     end
   end
   resource :import, only: %i[ new create ] do

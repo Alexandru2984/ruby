@@ -22,6 +22,7 @@ class PaletteController < ApplicationController
         [ "New bookmark", new_bookmark_path ],
         [ "Reading list", bookmarks_path(filter: "unread") ],
         [ "Favorites", bookmarks_path(filter: "favorites") ],
+        [ "Snoozed links", bookmarks_path(filter: "snoozed") ],
         [ "Rediscover a link", rediscover_bookmarks_path ],
         [ "Organize collections and tags", library_path ],
         [ "Stats", stats_path ],

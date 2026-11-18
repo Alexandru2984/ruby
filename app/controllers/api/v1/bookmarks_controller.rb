@@ -71,6 +71,7 @@ module Api
             tags: bookmark.tags.map(&:name).sort,
             favorite: bookmark.favorite?,
             archived: bookmark.archived?,
+            snoozed_until: bookmark.snoozed_until&.iso8601,
             visits: bookmark.visits_count,
             created_at: bookmark.created_at.iso8601,
             updated_at: bookmark.updated_at.iso8601

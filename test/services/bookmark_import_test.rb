@@ -159,6 +159,18 @@ class BookmarkImportTest < ActiveSupport::TestCase
     assert_empty bookmark.tags
   end
 
+  test "restores a reminder that is still ahead and drops stale or far-off ones" do
+    json = [
+      { url: "https://snooze.example/ahead", snoozed_until: 2.days.from_now.iso8601 },
+      { url: "https://snooze.example/past", snoozed_until: 2.days.ago.iso8601 },
+      { url: "https://snooze.example/far", snoozed_until: 5.years.from_now.iso8601 }
+    ].to_json
+    BookmarkImport.call(user: @user, data: json)
+    assert_in_delta 2.days.from_now, @user.bookmarks.find_by!(url: "https://snooze.example/ahead").snoozed_until, 5
+    assert_nil @user.bookmarks.find_by!(url: "https://snooze.example/past").snoozed_until
+    assert_nil @user.bookmarks.find_by!(url: "https://snooze.example/far").snoozed_until
+  end
+
   test "saves at most MAX_IMPORTS per run and continues on the next run" do
     stub_const(BookmarkImport, :MAX_IMPORTS, 2) do
       json = (1..3).map { |n| { url: "https://batch.example/#{n}" } }.to_json
