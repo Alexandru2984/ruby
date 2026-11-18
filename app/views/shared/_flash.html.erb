@@ -1,8 +1,15 @@
+<% undo = undo_path(flash[:undo]) %>
 <% flash.each do |type, message| %>
-  <% next if message.blank? %>
+  <% next if message.blank? || type.to_s == "undo" %>
   <div id="<%= type %>" role="alert" data-controller="removals"
        class="<%= type.to_s == "alert" ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300" : "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300" %> mb-6 flex items-center justify-between gap-4 rounded-lg px-4 py-3 font-medium">
     <span><%= message %></span>
-    <button type="button" data-action="removals#remove" aria-label="Dismiss" class="text-lg leading-none opacity-60 hover:opacity-100 cursor-pointer">&times;</button>
+    <span class="flex shrink-0 items-center gap-2">
+      <% if undo && type.to_s == "notice" %>
+        <%= button_to "Undo", undo, method: :patch, params: bookmark_view_params.merge(undo: "1"), form_class: "inline-flex",
+              class: "rounded-md px-3 py-1.5 font-semibold underline underline-offset-2 hover:bg-green-100 dark:hover:bg-green-900 cursor-pointer" %>
+      <% end %>
+      <button type="button" data-action="removals#remove" aria-label="Dismiss" class="text-lg leading-none opacity-60 hover:opacity-100 cursor-pointer">&times;</button>
+    </span>
   </div>
 <% end %>

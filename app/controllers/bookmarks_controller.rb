@@ -167,6 +167,7 @@ class BookmarksController < ApplicationController
   # PATCH /bookmarks/1/archive
   def archive
     @bookmark.archive!
+    flash[:undo] = { "action" => "unarchive", "id" => @bookmark.id }
     redirect_to bookmark_return_path, status: :see_other, notice: "Bookmark archived."
   end
 
@@ -177,6 +178,7 @@ class BookmarksController < ApplicationController
       return redirect_to bookmark_return_path, status: :see_other, alert: "That bookmark cannot be snoozed like that."
     end
     @bookmark.snooze!(choice)
+    flash[:undo] = { "action" => "unsnooze", "id" => @bookmark.id }
     redirect_to bookmark_return_path, status: :see_other,
       notice: "Snoozed. It comes back #{Bookmark::SNOOZE_CHOICES.fetch(choice).first.downcase} (#{helpers.l(@bookmark.snoozed_until.to_date, format: :long)})."
   end
@@ -188,7 +190,8 @@ class BookmarksController < ApplicationController
     attributes = { snoozed_until: nil }
     attributes[:read_at] = @bookmark.read_at || Time.current if params[:read] == "1"
     @bookmark.update!(attributes)
-    notice = if params[:read] == "1" then "Marked read."
+    notice = if params[:undo] == "1" then "Undone. The bookmark is back."
+    elsif params[:read] == "1" then "Marked read."
     elsif was_snoozed then "Back in your reading list."
     else "Reminder cleared."
     end
@@ -198,6 +201,8 @@ class BookmarksController < ApplicationController
   # PATCH /bookmarks/1/unarchive
   def unarchive
     @bookmark.unarchive!
+    # An undo returns to the view the archive happened in.
+    return redirect_to(bookmark_return_path, status: :see_other, notice: "Undone. The bookmark is back.") if params[:undo] == "1"
     redirect_to bookmark_return_path(fallback_filter: "archived"), status: :see_other, notice: "Bookmark restored."
   end
 

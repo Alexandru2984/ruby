@@ -55,4 +55,20 @@ class SnoozeFlowTest < ApplicationSystemTestCase
     assert_no_selector "#back-from-snooze"
     assert @bookmark.reload.read?
   end
+
+  test "archive and undo without leaving the list" do
+    visit new_session_path
+    fill_in "email_address", with: users(:one).email_address
+    fill_in "password", with: "password"
+    click_button "Sign in"
+    visit bookmarks_path(filter: "unread")
+    within("##{dom_id(@bookmark)}") { click_button "Archive" }
+    assert_text "Bookmark archived."
+    assert_no_selector "##{dom_id(@bookmark)}"
+    within("#notice") { click_button "Undo" }
+    assert_text "Undone. The bookmark is back."
+    assert_selector "##{dom_id(@bookmark)}"
+    assert_current_path bookmarks_path(filter: "unread")
+    assert_not @bookmark.reload.archived?
+  end
 end

@@ -10,6 +10,18 @@ module ApplicationHelper
     params.permit(:q, :tag, :filter, :sort, :collection_id, :page).to_h
   end
 
+  UNDO_ROUTES = { "unarchive" => :unarchive_bookmark_path, "unsnooze" => :unsnooze_bookmark_path }.freeze
+
+  # flash[:undo] names an action and a record id, never a path, so only these
+  # reversals can be offered. The controller still scopes the record.
+  def undo_path(undo)
+    return unless undo.respond_to?(:to_h)
+    undo = undo.to_h.stringify_keys
+    route = UNDO_ROUTES[undo["action"]]
+    id = Integer(undo["id"].to_s, 10, exception: false)
+    public_send(route, id) if route && id
+  end
+
   MONOGRAM_PALETTES = [
     "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
     "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
