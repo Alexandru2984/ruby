@@ -106,8 +106,9 @@ grep -q '^Production-mode smoke passed' "$BACKUP/rehearsal.log" || die "smoke di
 grep '^Production-mode smoke passed' "$BACKUP/rehearsal.log"
 rm -rf "$CHECK" "$BACKUP/rehearsal"
 # Propshaft serves a precompiled manifest even in development; keep the
-# worktree's development server on live assets.
-(cd "$WORK" && as_owner bin/rails assets:clobber >/dev/null)
+# worktree's development server on live assets. Clobbering also deletes the
+# Tailwind build the development server reads, so rebuild it.
+(cd "$WORK" && as_owner bin/rails assets:clobber >/dev/null && as_owner bin/rails tailwindcss:build >/dev/null 2>&1)
 
 health() {
   for _ in $(seq 1 45); do
