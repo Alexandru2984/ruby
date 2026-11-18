@@ -27,12 +27,7 @@
     <%= form.textarea :description, rows: 4, class: input_classes(errored: bookmark.errors[:description].any?) %>
   </div>
 
-  <div class="my-5">
-    <%= form.label :tag_list, "Tags", class: "block text-sm font-medium" %>
-    <%= form.text_field :tag_list, placeholder: "rails, ruby, reading-list", list: "existing-tags", class: input_classes(errored: bookmark.errors[:tag_list].any?) %>
-    <datalist id="existing-tags"><% Current.user.tags.order(:name).limit(100).pluck(:name).each do |name| %><option value="<%= name %>"><% end %></datalist>
-    <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Separate tags with commas.</p>
-  </div>
+  <%= render "bookmarks/tag_field", form: form, bookmark: bookmark %>
 
   <div class="my-5"><%= form.label :collection_id, "Collection", class: "block text-sm font-medium" %><%= form.collection_select :collection_id, Current.user.collections.alphabetical, :id, :name, { include_blank: "Unfiled" }, class: input_classes %><p class="mt-1 text-xs text-zinc-500"><%= link_to "Manage collections", library_path(anchor: "collections"), class: "underline" %></p></div>
 

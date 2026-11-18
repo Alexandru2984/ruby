@@ -50,3 +50,16 @@ kbd { display: inline-block; border: 1px solid #a1a1aa66; border-bottom-width: 2
 .bookmark-card { scroll-margin: 6rem 0 1.5rem; }
 .bookmark-card:has(h2 a:focus-visible) { outline: 2px solid #2563eb; outline-offset: 2px; }
 .bookmark-card h2 a:focus-visible { outline: none; }
+
+.tag-option { display: block; min-height: 40px; padding: .55rem .75rem; line-height: 1.6; border-radius: .5rem; cursor: pointer; overflow-wrap: anywhere; }
+.tag-option:hover { background: #f4f4f5; }
+.tag-option[aria-selected="true"] { background: #eff6ff; color: #1d4ed8; }
+.tag-option mark { background: none; color: inherit; font-weight: 700; }
+[data-theme="dark"] .tag-option:hover { background: #27272a; }
+[data-theme="dark"] .tag-option[aria-selected="true"] { background: #172554; color: #bfdbfe; }
+.tag-chip { min-height: 36px; padding: .3rem .75rem; border-radius: 999px; border: 1px solid #d4d4d8; font-size: .875rem; font-weight: 500; color: #3f3f46; cursor: pointer; overflow-wrap: anywhere; transition: background-color 120ms, border-color 120ms; }
+.tag-chip:hover { border-color: #60a5fa; color: #1d4ed8; }
+.tag-chip[aria-pressed="true"] { background: #2563eb; border-color: #2563eb; color: white; }
+[data-theme="dark"] .tag-chip { border-color: #3f3f46; color: #d4d4d8; }
+[data-theme="dark"] .tag-chip:hover { border-color: #60a5fa; color: #93c5fd; }
+[data-theme="dark"] .tag-chip[aria-pressed="true"] { background: #2563eb; border-color: #2563eb; color: white; }
