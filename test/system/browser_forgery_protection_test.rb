@@ -22,7 +22,9 @@ class BrowserForgeryProtectionTest < ApplicationSystemTestCase
 
     visit new_bookmark_path
     fill_in "bookmark_url", with: "https://origin-check.example/"
+    assert_field "bookmark_url", with: "https://origin-check.example/"
     click_button "Create Bookmark"
+    assert_current_path %r{\A/bookmarks/\d+\z}
     assert_text "Bookmark was successfully created."
     assert users(:one).bookmarks.exists?(url: "https://origin-check.example/")
   end

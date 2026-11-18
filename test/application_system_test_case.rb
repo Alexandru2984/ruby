@@ -17,6 +17,10 @@ module ChromeStorageResetCompatibility
 end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageResetCompatibility)
 
+# The full CI runs browser tests right after the parallel unit suite; give
+# page transitions more headroom than Capybara's 2 s default on a busy host.
+Capybara.default_max_wait_time = 5
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ] do |options|
     options.add_argument("--no-sandbox") if ENV["CHROME_NO_SANDBOX"] == "1"
