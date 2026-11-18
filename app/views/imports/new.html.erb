@@ -4,17 +4,32 @@
   <h1 class="font-bold text-3xl">Import bookmarks</h1>
 
   <p class="mt-4 text-zinc-600 dark:text-zinc-400">
-    Upload a bookmarks HTML file exported from Chrome, Firefox, Safari or any
-    other app that speaks the standard bookmarks format. Duplicates are
-    skipped automatically.
+    Bring links in from Chrome, Firefox, Safari or any app that exports the
+    standard bookmarks HTML file. To restore a backup, choose the
+    <strong class="font-semibold text-zinc-800 dark:text-zinc-200">JSON export</strong>
+    from this app: private notes, reading state, favorites, archive and
+    collections come back too. Links you already have are skipped.
   </p>
 
-  <%= form_with url: import_path, method: :post, multipart: true, class: "mt-6" do |form| %>
-    <%= form.file_field :file, accept: ".html,text/html", required: true, class: "block w-full text-sm text-zinc-600 dark:text-zinc-400 file:mr-4 file:rounded-md file:border-0 file:bg-blue-600 file:px-4 file:py-2.5 file:font-medium file:text-white hover:file:bg-blue-500 file:cursor-pointer" %>
+  <%= form_with url: import_path, method: :post, multipart: true, class: "mt-6",
+        data: { controller: "import-preview", import_preview_url_value: preview_import_path } do |form| %>
+    <%= form.label :file, "Bookmarks file (HTML or JSON, up to 5 MB)", class: "block text-sm font-medium" %>
+    <%= form.file_field :file, accept: ".html,.htm,.json,text/html,application/json", required: true,
+          data: { import_preview_target: "file", action: "change->import-preview#preview" },
+          class: "mt-2 block w-full text-sm text-zinc-600 dark:text-zinc-400 file:mr-4 file:rounded-md file:border-0 file:bg-blue-600 file:px-4 file:py-2.5 file:font-medium file:text-white hover:file:bg-blue-500 file:cursor-pointer" %>
 
-    <div class="mt-5 flex items-center gap-3">
-      <%= form.submit "Import", class: button_classes(:primary) %>
+    <div data-import-preview-target="summary" aria-live="polite"></div>
+
+    <div class="mt-5 flex flex-wrap items-center gap-3">
+      <%= form.submit "Import", class: button_classes(:primary), data: { import_preview_target: "submit", turbo_submits_with: "Importing…" } %>
       <%= link_to "Cancel", bookmarks_path, class: "text-zinc-500 dark:text-zinc-400 underline hover:no-underline" %>
     </div>
   <% end %>
+
+  <p class="mt-10 border-t border-zinc-200 dark:border-zinc-800 pt-5 text-sm text-zinc-500 dark:text-zinc-400">
+    Moving away or keeping a backup? Download everything as
+    <%= link_to "JSON (full backup)", export_bookmarks_path(format: :json), class: "underline hover:no-underline" %>,
+    <%= link_to "HTML (for browsers)", export_bookmarks_path(format: :html), class: "underline hover:no-underline" %> or
+    <%= link_to "CSV", export_bookmarks_path(format: :csv), class: "underline hover:no-underline" %>.
+  </p>
 </div>

@@ -31,7 +31,7 @@ class BookmarkExportTest < ActiveSupport::TestCase
     assert_includes html, @bookmark.url
 
     other_user = users(:two)
-    result = BookmarkImport.call(user: other_user, html: html)
+    result = BookmarkImport.call(user: other_user, data: html)
 
     assert_equal @bookmarks.count, result.imported
     reimported = other_user.bookmarks.find_by!(url: @bookmark.url)

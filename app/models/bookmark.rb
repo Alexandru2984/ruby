@@ -8,6 +8,12 @@ class Bookmark < ApplicationRecord
     Integer(ENV.fetch("MAX_BOOKMARKS_PER_USER", DEFAULT_ACCOUNT_LIMIT))
   end
 
+  # Set by restores whose entries already carry a title, so restoring a large
+  # backup does not send a metadata request to every saved site.
+  attr_accessor :skip_metadata_fetch
+  # Imports pass one Hash for the whole run so each tag is looked up once.
+  attr_writer :tag_cache
+
   belongs_to :user
   belongs_to :collection, optional: true
   has_many :taggings, dependent: :destroy
@@ -146,12 +152,13 @@ class Bookmark < ApplicationRecord
     def apply_tag_list
       return if @tag_list.nil?
 
-      self.tags = parsed_tag_names.map { |name| user.tags.find_or_create_by!(name: name) }
+      cache = @tag_cache || {}
+      self.tags = parsed_tag_names.map { |name| cache[name] ||= user.tags.find_or_create_by!(name: name) }
       @tag_list = nil
     end
 
     def fetch_metadata_later
-      FetchBookmarkMetadataJob.perform_later(self)
+      FetchBookmarkMetadataJob.perform_later(self) unless skip_metadata_fetch
     end
 
     def url_must_be_http

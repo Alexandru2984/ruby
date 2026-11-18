@@ -1,0 +1,45 @@
+<%# locals: (result:) -%>
+<section data-import-count="<%= result.imported %>" aria-labelledby="import-preview-heading"
+         class="mt-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 shadow-sm">
+  <h2 id="import-preview-heading" class="font-semibold text-lg">
+    <%= result.imported.positive? ? "Ready to import #{pluralize(number_with_delimiter(result.imported), "bookmark")}" : "Nothing new to import" %>
+  </h2>
+  <p class="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
+    <%= result.json? ? "A JSON backup from this app." : "A browser bookmarks file." %> Nothing has been saved yet.
+  </p>
+
+  <dl class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+    <% [ [ "New", result.imported ], [ "Already saved", result.duplicates ], [ "Invalid", result.invalid ], [ "Over your limit", result.over_limit ] ].each do |label, count| %>
+      <div class="flex flex-col-reverse rounded-xl bg-zinc-50 dark:bg-zinc-800/60 px-3 py-2.5">
+        <dt class="text-xs text-zinc-500 dark:text-zinc-400"><%= label %></dt>
+        <dd class="text-xl font-bold tabular-nums <%= "text-zinc-400 dark:text-zinc-500" if count.zero? %>"><%= number_with_delimiter(count) %></dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <% restored = [ [ result.notes, "with private notes" ], [ result.read, "read" ], [ result.favorites, :favorite ], [ result.archived, "archived" ] ].select { |count, _| count.positive? } %>
+  <% if result.json? && restored.any? %>
+    <p class="mt-4 text-sm">Restores <%= to_sentence(restored.map { |count, label| label == :favorite ? pluralize(number_with_delimiter(count), "favorite") : "#{number_with_delimiter(count)} #{label}" }) %>.</p>
+  <% end %>
+  <% if result.new_collections.any? %>
+    <p class="mt-2 text-sm">Creates <%= pluralize(result.new_collections.size, "collection") %>: <%= to_sentence(result.new_collections.first(5)) %><%= " and #{result.new_collections.size - 5} more" if result.new_collections.size > 5 %>.</p>
+  <% end %>
+  <% if result.deferred.positive? %>
+    <p class="mt-2 text-sm text-amber-700 dark:text-amber-300">Up to <%= number_with_delimiter(BookmarkImport::MAX_IMPORTS) %> bookmarks are saved per import. Import the same file again for the other <%= number_with_delimiter(result.deferred) %>.</p>
+  <% end %>
+  <% if result.ignored.positive? %>
+    <p class="mt-2 text-sm text-amber-700 dark:text-amber-300">Only the first <%= number_with_delimiter(BookmarkImport::MAX_ENTRIES) %> links in a file are read; <%= number_with_delimiter(result.ignored) %> are left out.</p>
+  <% end %>
+
+  <% if result.sample.any? %>
+    <h3 class="mt-4 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">First new links</h3>
+    <ul class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800 text-sm">
+      <% result.sample.each do |entry| %>
+        <li class="py-2 min-w-0">
+          <span class="block font-medium truncate"><%= entry[:title] %></span>
+          <span class="block text-xs text-zinc-500 dark:text-zinc-400 truncate"><%= entry[:host] %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

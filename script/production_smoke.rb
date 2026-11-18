@@ -86,6 +86,20 @@ check.call(client.response.redirect? && !shelf.reload.shared?, "Stopping collect
 client.get(shared_path)
 check.call(client.response.status == 404, "Unshared collection link still works")
 
+# Import preview is fetched with the page's CSRF meta token and writes nothing;
+# the real JSON restore brings private notes back.
+backup = ->(url) { Rack::Test::UploadedFile.new(StringIO.new([ { url: url, title: "Restore check", notes: "PRIVATE-RELEASE-NOTE", favorite: true } ].to_json), "application/json", original_filename: "backup.json") }
+restore_url = "https://example.com/restore-#{SecureRandom.hex(6)}"
+client.get("/import/new")
+meta_token = Nokogiri::HTML(client.response.body).at_css("meta[name='csrf-token']")&.[]("content") || raise("Missing CSRF meta tag")
+client.post("/import/preview", params: { file: backup.call(restore_url) }, headers: { "X-CSRF-Token" => meta_token })
+check.call(client.response.status == 200 && client.response.body.include?("Ready to import 1 bookmark"), "Import preview failed")
+check.call(!user.bookmarks.exists?(url: restore_url), "Import preview saved a bookmark")
+client.get("/import/new")
+client.post("/import", params: { file: backup.call(restore_url), authenticity_token: csrf.call("/import") })
+restored = user.bookmarks.find_by(url: restore_url)
+check.call(client.response.redirect? && restored&.favorite? && restored.notes == "PRIVATE-RELEASE-NOTE", "JSON restore failed")
+
 # Two-step sign-in: a password alone must stop at the challenge afterwards.
 client.get("/two_factor/new")
 client.post("/two_factor", params: { authenticity_token: csrf.call("/two_factor"), current_password: password })
@@ -116,4 +130,4 @@ client.get("/shared/#{user.public_token}.rss")
 check.call(client.response.status == 200 && !client.response.body.include?("PRIVATE-RELEASE-NOTE"), "RSS leaked notes or failed")
 client.get("/sitemap.xml")
 check.call(client.response.status == 200 && Nokogiri::XML(client.response.body).css("loc").size == 1, "Sitemap failed")
-puts "Production-mode smoke passed: secure cookies, login, six pages, save, private notes, reading action, one-time API keys, read-only access, collections, secret collection links, two-step sign-in with recovery code, sharing, RSS and sitemap."
+puts "Production-mode smoke passed: secure cookies, login, six pages, save, private notes, reading action, one-time API keys, read-only access, collections, secret collection links, import preview and JSON restore, two-step sign-in with recovery code, sharing, RSS and sitemap."

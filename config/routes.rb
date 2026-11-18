@@ -25,7 +25,9 @@ Rails.application.routes.draw do
       patch :recheck
     end
   end
-  resource :import, only: %i[ new create ]
+  resource :import, only: %i[ new create ] do
+    post :preview
+  end
   resource :library, only: :show, controller: "library"
   resource :palette, only: :show, controller: "palette"
   resources :collections, except: :index do

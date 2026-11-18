@@ -134,7 +134,7 @@ class BookmarksController < ApplicationController
 
   # GET /bookmarks/export.{json,csv,html} — downloads all of the user's bookmarks.
   def export
-    bookmarks = Current.user.bookmarks.includes(:tags).newest_first
+    bookmarks = Current.user.bookmarks.includes(:tags, :collection).newest_first
     basename = "bookmarks-#{Date.current.iso8601}"
 
     respond_to do |format|
