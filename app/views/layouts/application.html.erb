@@ -20,6 +20,11 @@
     <% if sensitive_page? %><meta name="turbo-visit-control" content="reload"><% end %>
     <%= yield :head %>
     <link rel="icon" href="/bookmark.svg" type="image/svg+xml">
+    <link rel="manifest" href="<%= pwa_manifest_path(format: :json) %>">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Bookmarks">
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
     <% if Rails.env.production? && !sensitive_page? %>

@@ -78,6 +78,17 @@
     </p>
   </section>
 
+  <section id="install-app" class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="install-heading" data-controller="install">
+    <h2 id="install-heading" class="font-semibold text-lg">Install the app</h2>
+    <p class="mt-2 text-sm text-zinc-500">Put Bookmarks on your home screen or dock. On Android and in Chrome or Edge, the installed app appears in the system <strong>Share</strong> menu: share a link from any app and it opens ready to save. Nothing from your library is stored offline.</p>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <button type="button" hidden data-install-target="button" data-action="install#install" class="<%= button_classes(:primary) %>">Install Bookmarks</button>
+      <p hidden data-install-target="installed" class="text-sm font-medium text-emerald-600 dark:text-emerald-400">✓ You're using the installed app.</p>
+    </div>
+    <details class="mt-4 text-sm"><summary class="cursor-pointer py-2 text-blue-600 dark:text-blue-400">iPhone and iPad</summary>
+      <p class="mt-2 text-zinc-500">Open this site in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. iOS doesn't list web apps as share targets; use the bookmarklet below or an Apple Shortcut with an API key.</p>
+    </details>
+  </section>
   <section id="api-access" class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="api-heading">
     <h2 id="api-heading" class="font-semibold text-lg">API access</h2>
     <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">Create a separate key for each integration. Keys are shown once; only a secure hash is stored. Revoking one key leaves your other integrations working.</p>

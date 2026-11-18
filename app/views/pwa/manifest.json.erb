@@ -1,22 +1,29 @@
 {
+  "id": "/bookmarks",
   "name": "Bookmarks",
-  "icons": [
-    {
-      "src": "/icon.png",
-      "type": "image/png",
-      "sizes": "512x512"
-    },
-    {
-      "src": "/icon.png",
-      "type": "image/png",
-      "sizes": "512x512",
-      "purpose": "maskable"
-    }
-  ],
-  "start_url": "/",
-  "display": "standalone",
+  "short_name": "Bookmarks",
+  "description": "Save, organize and rediscover the links that matter. Share from any app straight into your library.",
+  "lang": "en",
+  "start_url": "/bookmarks",
   "scope": "/",
-  "description": "A fast, self-hosted bookmark manager.",
-  "theme_color": "#18181b",
-  "background_color": "#fafafa"
+  "display": "standalone",
+  "theme_color": "#2563eb",
+  "background_color": "#fafafa",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "/bookmarks/new",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
+  "shortcuts": [
+    { "name": "New bookmark", "url": "/bookmarks/new", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Reading list", "url": "/bookmarks?filter=unread", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Rediscover a link", "url": "/bookmarks/rediscover", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
 }
