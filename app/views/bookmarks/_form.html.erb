@@ -12,7 +12,7 @@
   <% end %>
 
   <div class="my-5">
-    <%= form.label :url, class: "block text-sm font-medium" %>
+    <%= form.label :url, "Link", class: "block text-sm font-medium" %>
     <%= form.text_field :url, required: true, autofocus: bookmark.new_record?, placeholder: "https://example.com/article", class: input_classes(errored: bookmark.errors[:url].any?) %>
     <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">The only required field — title and description are fetched automatically if left blank.</p>
   </div>

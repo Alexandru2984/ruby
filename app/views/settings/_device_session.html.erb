@@ -1,0 +1,13 @@
+<%# locals: (device:, this_device:) -%>
+<li class="py-3 flex items-center justify-between gap-3">
+  <div class="min-w-0 text-sm">
+    <p class="font-medium" title="<%= device.user_agent %>">
+      <%= device_label(device.user_agent) %>
+      <% if this_device %><span class="ml-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 text-xs font-medium">This device</span><% end %>
+    </p>
+    <p class="text-zinc-500 break-words"><%= device.ip_address.presence || "Unknown IP" %> · signed in <%= time_ago_in_words(device.created_at) %> ago</p>
+  </div>
+  <% unless this_device %>
+    <%= button_to "Sign out", account_session_path(device), method: :delete, form_class: "shrink-0", class: "action-btn", aria: { label: "Sign out #{device_label(device.user_agent)}, signed in #{time_ago_in_words(device.created_at)} ago" }, data: { turbo_confirm: "Sign out this device?" } %>
+  <% end %>
+</li>

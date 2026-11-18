@@ -51,23 +51,27 @@
 
   <section class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="sessions-heading">
     <h2 id="sessions-heading" class="font-semibold text-lg">Active sessions</h2>
-    <p class="mt-2 text-sm text-zinc-500">Sessions expire after 30 days. Up to 50 recent sessions are shown.</p>
-    <ul class="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
-      <% @sessions.each do |device| %>
-        <li class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="min-w-0 text-sm">
-            <p class="font-medium break-words"><%= device.id == Current.session.id ? "This device" : "Other device" %></p>
-            <p class="text-zinc-500 break-all"><%= device.user_agent.presence || "Unknown browser" %></p>
-            <p class="text-zinc-500"><%= device.ip_address.presence || "Unknown IP" %> · signed in <%= time_ago_in_words(device.created_at) %> ago</p>
-          </div>
-          <%= button_to "Revoke session", account_session_path(device), method: :delete, class: button_classes(:secondary), data: { turbo_confirm: "Sign out this device?" } %>
-        </li>
-      <% end %>
+    <p class="mt-2 text-sm text-zinc-500">Sessions expire after 30 days. Sign out anything you don't recognize.</p>
+    <% current, others = @sessions.partition { |device| device.id == Current.session.id } %>
+    <ul class="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+      <%= render partial: "settings/device_session", collection: current, as: :device, locals: { this_device: true } %>
+      <%= render partial: "settings/device_session", collection: others.first(4), as: :device, locals: { this_device: false } %>
     </ul>
-    <%= button_to "Sign out other devices", others_account_sessions_path, method: :delete, class: button_classes(:secondary), data: { turbo_confirm: "Sign out all other devices?" } %>
+    <% if others.size > 4 %>
+      <details class="text-sm">
+        <summary class="cursor-pointer py-2 text-blue-600 dark:text-blue-400"><%= pluralize(others.size - 4, "older session") %></summary>
+        <ul class="divide-y divide-zinc-200 dark:divide-zinc-800">
+          <%= render partial: "settings/device_session", collection: others.drop(4), as: :device, locals: { this_device: false } %>
+        </ul>
+      </details>
+    <% end %>
+    <% if others.any? %>
+      <%= button_to "Sign out all other devices", others_account_sessions_path, method: :delete, form_class: "mt-3", class: button_classes(:secondary), data: { turbo_confirm: "Sign out all other devices?" } %>
+    <% end %>
   </section>
 
-  <section class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+  <%# Dragging to a bookmarks bar is a desktop gesture; phones use the share target. %>
+  <section class="hidden sm:block rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
     <h2 class="font-semibold text-lg">Bookmarklet</h2>
     <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
       Drag this button to your browser's bookmarks bar. Clicking it on any page

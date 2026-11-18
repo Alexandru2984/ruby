@@ -15,7 +15,7 @@ class BookmarkFlowsTest < ApplicationSystemTestCase
 
     # Save a bookmark with tags.
     click_on "New bookmark", match: :first
-    fill_in "Url", with: "https://guides.rubyonrails.org/testing.html"
+    fill_in "Link", with: "https://guides.rubyonrails.org/testing.html"
     fill_in "Title", with: "Testing Rails Applications"
     fill_in "Tags", with: "rails, testing"
     click_on "Create Bookmark"
