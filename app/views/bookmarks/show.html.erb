@@ -42,6 +42,7 @@
         <% if @bookmark.link_checked_at.nil? %>Not checked yet
         <% elsif @bookmark.link_broken? %><span class="text-red-600 dark:text-red-400">Broken</span> (checked <%= time_ago_in_words(@bookmark.link_checked_at) %> ago)
         <% else %><span class="text-emerald-600 dark:text-emerald-400">Working</span> (checked <%= time_ago_in_words(@bookmark.link_checked_at) %> ago)<% end %>
+        <%= button_to "Check now", recheck_bookmark_path(@bookmark), method: :patch, form_class: "mt-2", class: "action-btn -ml-2.5 text-blue-600 dark:text-blue-400" %>
       </dd>
     </div>
   </dl>

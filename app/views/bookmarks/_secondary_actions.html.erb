@@ -2,6 +2,7 @@
 <% if details %><%= link_to "Details", bookmark, class: "action-btn" %><% end %>
 <%= link_to "Edit", edit_bookmark_path(bookmark), class: "action-btn" %>
 <% if bookmark.link_broken? %>
+  <%= button_to "Check again", recheck_bookmark_path(bookmark), method: :patch, form_class: "inline-flex", class: "action-btn" %>
   <%= link_to "Wayback copy ↗", "https://web.archive.org/web/#{bookmark.url}", target: "_blank", rel: "noopener noreferrer nofollow", class: "action-btn" %>
 <% end %>
 <% if bookmark.archived? %>

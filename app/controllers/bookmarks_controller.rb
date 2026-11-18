@@ -1,7 +1,11 @@
 class BookmarksController < ApplicationController
-  before_action :set_bookmark, only: %i[ show edit update destroy visit toggle_favorite toggle_read archive unarchive ]
+  RECHECK_COOLDOWN = 10.minutes
+
+  before_action :set_bookmark, only: %i[ show edit update destroy visit toggle_favorite toggle_read archive unarchive recheck ]
   rate_limit to: 30, within: 1.minute, only: :create, by: -> { Current.user.id },
              with: -> { head :too_many_requests }
+  rate_limit to: 20, within: 10.minutes, only: :recheck, name: "recheck", by: -> { Current.user.id },
+             with: -> { redirect_to bookmarks_path(filter: "broken"), alert: "Too many link checks. Try again in a few minutes.", status: :see_other }
 
   # GET /bookmarks or /bookmarks.json
   def index
@@ -167,6 +171,19 @@ class BookmarksController < ApplicationController
   def unarchive
     @bookmark.unarchive!
     redirect_to bookmark_return_path(fallback_filter: "archived"), status: :see_other, notice: "Bookmark restored."
+  end
+
+  # PATCH /bookmarks/1/recheck — queues an on-demand link check. The cooldown
+  # starts immediately so repeated clicks cannot hammer the remote site.
+  def recheck
+    if @bookmark.link_checked_at&.after?(RECHECK_COOLDOWN.ago)
+      redirect_back_or_to bookmark_path(@bookmark), status: :see_other,
+        alert: "This link was checked #{helpers.time_ago_in_words(@bookmark.link_checked_at)} ago. Try again in a few minutes."
+    else
+      @bookmark.update_columns(link_checked_at: Time.current)
+      CheckBookmarkLinkJob.perform_later(@bookmark)
+      redirect_back_or_to bookmark_path(@bookmark), status: :see_other, notice: "Checking the link now. Refresh in a moment to see the result."
+    end
   end
 
   private

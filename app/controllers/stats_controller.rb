@@ -23,6 +23,7 @@ class StatsController < ApplicationController
     @most_visited = bookmarks.active.where(visits_count: 1..).order(visits_count: :desc, id: :desc).limit(5)
 
     @monthly = monthly_counts(bookmarks)
+    @insights = ReadingInsights.new(Current.user)
   end
 
   private

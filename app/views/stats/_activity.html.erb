@@ -1,0 +1,41 @@
+<%# locals: (insights:) -%>
+<% level_classes = ["bg-zinc-100 dark:bg-zinc-800", "bg-blue-200 dark:bg-blue-900", "bg-blue-400 dark:bg-blue-700", "bg-blue-600 dark:bg-blue-500", "bg-blue-800 dark:bg-blue-300"] %>
+<section class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="reading-heading">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h2 id="reading-heading" class="font-semibold text-lg">Your reading rhythm</h2>
+      <p class="mt-1 text-sm text-zinc-500">Saves and reads over the last <%= ReadingInsights::WEEKS %> weeks.</p>
+    </div>
+    <dl class="grid grid-cols-3 gap-2 text-center">
+      <% [["🔥", insights.streak, "day streak"], ["📖", insights.read_this_week, "read this week"], ["🔖", insights.saved_this_week, "saved this week"]].each do |icon, value, label| %>
+        <div class="flex flex-col-reverse rounded-xl bg-zinc-50 dark:bg-zinc-800/60 px-3 py-2 min-w-20">
+          <dt class="text-[11px] leading-tight text-zinc-500"><%= label %></dt>
+          <dd class="text-xl font-bold tabular-nums"><span aria-hidden="true" class="text-base"><%= icon %></span> <%= value %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </div>
+
+  <div class="mt-5 overflow-x-auto pb-1">
+    <div class="activity-grid inline-grid grid-flow-col grid-rows-7 gap-[3px] lg:gap-1" role="img"
+         aria-label="Activity calendar: <%= pluralize(insights.calendar.flatten.sum(&:saved), "save") %> and <%= pluralize(insights.calendar.flatten.sum(&:read), "read") %> in <%= ReadingInsights::WEEKS %> weeks">
+      <% insights.calendar.each do |week| %>
+        <% week.each do |day| %>
+          <span class="size-3.5 lg:size-5 rounded-[3px] <%= day.future? ? "opacity-0" : level_classes[insights.level(day)] %>"
+                title="<%= day.date.to_fs(:long) %>: <%= day.saved %> saved, <%= day.read %> read"></span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+  <div class="mt-2 flex items-center justify-end gap-1 text-[11px] text-zinc-500" aria-hidden="true">
+    Less <% level_classes.each do |classes| %><span class="size-3 rounded-[3px] <%= classes %>"></span><% end %> More
+  </div>
+
+  <% if (oldest = insights.oldest_unread) %>
+    <div class="mt-5 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-4 text-sm flex flex-wrap items-center justify-between gap-3">
+      <p class="min-w-0"><span class="text-zinc-500">Waiting longest in your reading list (<%= time_ago_in_words(oldest.created_at) %>):</span>
+        <%= link_to oldest.display_title, oldest, class: "font-medium hover:text-blue-600 break-words" %></p>
+      <%= link_to "Rediscover something", rediscover_bookmarks_path(filter: "unread"), class: button_classes(:secondary) + " text-sm" %>
+    </div>
+  <% end %>
+</section>

@@ -22,6 +22,7 @@ Rails.application.routes.draw do
       patch :toggle_read
       patch :archive
       patch :unarchive
+      patch :recheck
     end
   end
   resource :import, only: %i[ new create ]
