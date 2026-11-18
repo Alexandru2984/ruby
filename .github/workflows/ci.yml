@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -75,6 +76,9 @@ jobs:
     env:
       RAILS_ENV: test
       PARALLEL_WORKERS: 1
+      # Don't depend on the runner's user-namespace policy for Chrome's
+      # sandbox; the VM is ephemeral and only loads the app under test.
+      CHROME_NO_SANDBOX: 1
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -92,6 +96,30 @@ jobs:
           path: tmp/screenshots
           retention-days: 7
           if-no-files-found: ignore
+
+  integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RAILS_ENV: test
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1
+        with:
+          bundler-cache: true
+      - name: Eager loading works in every environment
+        run: bin/rails zeitwerk:check
+      - name: Migrations from scratch rebuild db/schema.rb exactly
+        run: |
+          bin/rails db:migrate
+          git diff --exit-code db/schema.rb
+      - name: Release and backup scripts parse
+        run: |
+          shellcheck script/release
+          python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' script/backup_bookmarks.py
+          for script in script/*.rb; do ruby -c "$script" >/dev/null; done
 
   assets:
     runs-on: ubuntu-latest
