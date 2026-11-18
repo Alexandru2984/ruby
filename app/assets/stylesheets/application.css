@@ -40,3 +40,9 @@ kbd { display: inline-block; border: 1px solid #a1a1aa66; border-bottom-width: 2
   .menu-text { display: none; }
   .menu-icon { display: block; }
 }
+
+.palette-dialog { margin: 10vh auto auto; max-width: min(40rem, calc(100vw - 1.5rem)); }
+.palette-dialog::backdrop { background: #09090b99; backdrop-filter: blur(3px); }
+[aria-selected="true"] > .palette-option { background: #eff6ff; color: #1d4ed8; }
+[data-theme="dark"] [aria-selected="true"] > .palette-option { background: #172554; color: #bfdbfe; }
+.palette-dialog input:focus-visible { outline: none; }

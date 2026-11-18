@@ -1,0 +1,28 @@
+<% index = -1 %>
+<% if @bookmarks.any? %>
+  <li role="presentation" class="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500"><%= @query.present? ? "Bookmarks" : "Recent" %></li>
+  <% @bookmarks.each do |bookmark| %>
+    <li role="option" id="palette-option-<%= index += 1 %>" aria-selected="false" data-palette-target="option">
+      <%= link_to visit_bookmark_path(bookmark), target: "_blank", rel: "noopener noreferrer", tabindex: -1, class: "palette-option flex items-center gap-3 rounded-lg px-3 py-2" do %>
+        <span class="size-7 shrink-0 rounded-lg flex items-center justify-center text-xs font-bold uppercase <%= monogram_classes(bookmark) %>" aria-hidden="true"><%= bookmark.display_title.first %></span>
+        <span class="min-w-0"><span class="block truncate font-medium"><%= bookmark.display_title %></span><span class="block truncate text-xs text-zinc-500"><%= bookmark.host %><%= " · #{bookmark.tags.map { |tag| "##{tag.name}" }.join(" ")}" if bookmark.tags.any? %></span></span>
+        <span class="ml-auto shrink-0 text-xs text-zinc-400" aria-hidden="true">↗</span>
+      <% end %>
+    </li>
+  <% end %>
+  <% if @query.present? %>
+    <li role="option" id="palette-option-<%= index += 1 %>" aria-selected="false" data-palette-target="option">
+      <%= link_to bookmarks_path(q: @query), tabindex: -1, class: "palette-option flex rounded-lg px-3 py-2 text-sm text-blue-600 dark:text-blue-400" do %>See all results for “<%= @query %>”<% end %>
+    </li>
+  <% end %>
+<% elsif @query.present? %>
+  <li role="presentation" class="px-3 py-6 text-center text-sm text-zinc-500">No bookmarks match “<%= @query %>”.</li>
+<% end %>
+<% if @actions.any? %>
+  <li role="presentation" class="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Go to</li>
+  <% @actions.each do |label, path| %>
+    <li role="option" id="palette-option-<%= index += 1 %>" aria-selected="false" data-palette-target="option">
+      <%= link_to label, path, tabindex: -1, class: "palette-option flex rounded-lg px-3 py-2 text-sm font-medium" %>
+    </li>
+  <% end %>
+<% end %>

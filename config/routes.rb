@@ -27,6 +27,7 @@ Rails.application.routes.draw do
   end
   resource :import, only: %i[ new create ]
   resource :library, only: :show, controller: "library"
+  resource :palette, only: :show, controller: "palette"
   resources :collections, except: :index
   resources :saved_searches, except: :index
   resources :tags, only: %i[ edit update destroy ]
