@@ -162,7 +162,7 @@ fi
 
 log "Public checks"
 sleep 2
-for path in /up /session/new /about /robots.txt /sitemap.xml; do
+for path in /up / /session/new /about /robots.txt /sitemap.xml /og-image.png; do
   code=$(curl -s -o /dev/null -w '%{http_code}' "https://$APP_HOST$path")
   printf '%-14s %s\n' "$path" "$code"; [[ $code == 200 ]] || die "public $path returned $code"
 done

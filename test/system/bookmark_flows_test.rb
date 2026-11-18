@@ -4,8 +4,9 @@ class BookmarkFlowsTest < ApplicationSystemTestCase
   test "signing up, saving, searching and favoriting a bookmark" do
     visit root_url
 
-    # Redirected to sign in; head to sign up instead.
-    click_on "Sign up", match: :first
+    # Visitors land on the product page and start from its call to action.
+    assert_selector "h1", text: "Keep the good parts."
+    click_on "Start your library →"
     fill_in "Email address", with: "system@example.com"
     fill_in "Password", with: "systempass123", match: :prefer_exact
     fill_in "Password confirmation", with: "systempass123"

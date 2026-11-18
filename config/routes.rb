@@ -66,5 +66,8 @@ Rails.application.routes.draw do
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   # Defines the root path route ("/")
+  # Visitors without a session cookie (and crawlers) get the landing page at
+  # "/"; members go straight to their library.
+  get "/", to: "pages#home", constraints: ->(request) { request.cookie_jar.signed[:session_id].blank? }
   root "bookmarks#index"
 end

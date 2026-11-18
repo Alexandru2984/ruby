@@ -1,12 +1,36 @@
-<% content_for :title, "Bookmarks — a home for your links and ideas" %>
-<% content_for :description, "Save links, build a reading list, and keep private notes in your own searchable bookmark library. Import your browser bookmarks and rediscover your best finds." %>
+<% content_for :title, "Bookmarks — save links, read later and find them again" %>
+<% description = "A calm, private home for your links: save from any device, build a reading list, organize with collections and tags, keep private notes, and share a collection with a secret link." %>
+<% content_for :description, description %>
+<% canonical = root_url(host: public_host, protocol: "https") %>
+<% faqs = [
+  [ "Can I bring my browser bookmarks?", "Yes. Import the HTML file exported by Chrome, Firefox, Safari or Edge, and export your whole library as HTML, JSON or CSV whenever you like." ],
+  [ "Who can see my bookmarks?", "Only you. Nothing is public unless you create a secret link for one collection or for your favorites, and you can turn that link off at any time. Private notes are never shared." ],
+  [ "Does it work on my phone?", "Yes. Install it from your browser to your home screen; on Android it appears in the Share menu, so saving a link from any app takes one tap." ],
+  [ "How is my account protected?", "Passwords are stored as secure hashes, two-step sign-in with an authenticator app and recovery codes is built in, and you can sign out any device from Settings." ]
+] %>
 <% content_for :head do %>
   <meta name="robots" content="index,follow">
-  <link rel="canonical" href="<%= about_url(host: public_host, protocol: 'https') %>">
+  <link rel="canonical" href="<%= canonical %>">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bookmarks">
   <meta property="og:title" content="Bookmarks — a home for your links and ideas">
   <meta property="og:description" content="Save it now. Find it when it matters. Your links, reading list, and private notes in one place.">
-  <meta property="og:url" content="<%= about_url(host: public_host, protocol: 'https') %>">
+  <meta property="og:url" content="<%= canonical %>">
+  <meta property="og:image" content="<%= root_url(host: public_host, protocol: "https") %>og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Bookmarks: The internet moves fast. Keep the good parts.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json"><%= json_escape({
+    "@context" => "https://schema.org",
+    "@graph" => [
+      { "@type" => "WebSite", "@id" => "#{canonical}#website", "name" => "Bookmarks", "url" => canonical },
+      { "@type" => "WebApplication", "name" => "Bookmarks", "url" => canonical, "description" => description,
+        "applicationCategory" => "ProductivityApplication", "operatingSystem" => "Any", "browserRequirements" => "Requires a modern web browser",
+        "image" => "#{canonical}og-image.png" },
+      { "@type" => "FAQPage", "mainEntity" => faqs.map { |question, answer| { "@type" => "Question", "name" => question, "acceptedAnswer" => { "@type" => "Answer", "text" => answer } } } }
+    ]
+  }.to_json).html_safe %></script>
 <% end %>
 
 <div class="py-4 sm:py-10">
@@ -42,11 +66,44 @@
     <p class="text-sm font-semibold text-blue-600 dark:text-blue-400">FROM OPEN TABS TO A CLEAR MIND</p>
     <h2 id="workflow-heading" class="mt-3 text-3xl font-bold tracking-tight">Save it now. Find it when it matters.</h2>
     <div class="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      <% [["01", "Save without the busywork", "Paste a URL or use the bookmarklet. Page titles and descriptions are fetched in the background."], ["02", "Give every link a place", "Add tags, keep private notes, and work through a reading list at your own pace."], ["03", "Come back to your best finds", "Search links, tags, and notes. Filter your favorites or rediscover a saved link."], ["04", "Bring your library along", "Import browser bookmarks. Export HTML, JSON, or CSV whenever you need your data elsewhere."], ["05", "Share with intention", "Enable a revocable link to your favorites, with an RSS feed. Private notes stay yours."], ["06", "Feel at home on any screen", "Use the mobile layout, choose light or dark mode, and move faster with keyboard shortcuts."]].each do |number, title, description| %>
+      <% [
+        [ "01", "Save in a second", "Paste a link, share it from your phone, or use the bookmarklet. Titles and descriptions fill in by themselves, and duplicates are caught." ],
+        [ "02", "Give every link a place", "Collections, tags and private notes. Saved views keep your favorite filters one tap away." ],
+        [ "03", "Actually read it", "A reading list with a daily streak and a calendar of your reading rhythm. Rediscover a forgotten link when you need a spark." ],
+        [ "04", "Find anything fast", "Search titles, links, tags and notes. Press Ctrl K from anywhere, or j and k to move through your list." ],
+        [ "05", "Share with intention", "Share one collection or your favorites through a secret link with an RSS feed. Turn it off anytime; notes stay private." ],
+        [ "06", "Yours, and safe", "Two-step sign-in, broken-link checks with archived copies, and import or export in HTML, JSON or CSV." ]
+      ].each do |number, title, description| %>
         <article class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6">
           <span class="text-xs font-mono text-blue-600 dark:text-blue-400"><%= number %></span><h3 class="mt-4 text-lg font-semibold"><%= title %></h3><p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed"><%= description %></p>
         </article>
       <% end %>
     </div>
   </section>
+  <section id="questions" class="mt-16 sm:mt-24 scroll-mt-24" aria-labelledby="faq-heading">
+    <h2 id="faq-heading" class="text-3xl font-bold tracking-tight">Questions, answered</h2>
+    <div class="mt-6 divide-y divide-zinc-200 dark:divide-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+      <% faqs.each do |question, answer| %>
+        <details class="group p-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+            <%= question %><span class="text-zinc-400 transition group-open:rotate-45" aria-hidden="true">+</span>
+          </summary>
+          <p class="mt-3 text-zinc-600 dark:text-zinc-400 leading-relaxed"><%= answer %></p>
+        </details>
+      <% end %>
+    </div>
+  </section>
+
+  <% unless authenticated? %>
+    <section class="mt-16 sm:mt-24 rounded-3xl bg-blue-600 text-white p-8 sm:p-12 text-center">
+      <h2 class="text-3xl font-bold tracking-tight">Start keeping the good parts.</h2>
+      <p class="mt-3 text-blue-100">It takes a minute. Your links stay yours.</p>
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        <% if signups_enabled? %>
+          <%= link_to "Create your library", new_registration_path, class: "inline-flex min-h-11 items-center rounded-lg bg-white px-5 font-semibold text-blue-700 hover:bg-blue-50" %>
+        <% end %>
+        <%= link_to "Sign in", new_session_path, class: "inline-flex min-h-11 items-center rounded-lg border border-white/40 px-5 font-semibold text-white hover:bg-white/10" %>
+      </div>
+    </section>
+  <% end %>
 </div>
