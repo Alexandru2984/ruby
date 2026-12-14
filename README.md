@@ -202,7 +202,7 @@ cookies and Host validation. Restrict direct Puma access to loopback. The
 application CSP permits nonce-bearing scripts and uses local monograms so
 opening a library does not send favicon requests to bookmarked sites.
 
-The supported build target is Ruby 3.3.13, including the Docker image. Updating
+The supported build target is Ruby 3.3.14, including the Docker image. Updating
 `.ruby-version` does not update an already installed VPS interpreter; validate
 its distribution security patches or upgrade it separately.
 

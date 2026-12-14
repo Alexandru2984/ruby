@@ -75,7 +75,7 @@ Restoring a database backup discards writes made since it was taken. Stop all
 writers and obtain an explicit decision about those writes before any database
 restore. Never reset or seed production as part of a code rollback.
 
-The checked-in Ruby/Docker target is 3.3.13; the installed shared Ubuntu
+The checked-in Ruby/Docker target is 3.3.14; the installed shared Ubuntu
 interpreter remains 3.3.8-2ubuntu3.1 with distribution security backports. The
 application explicitly uses Resolv 0.3.2. CI on GitHub has not run for these
 local commits because they have not been pushed.
