@@ -44,6 +44,7 @@ class SnoozeFlowTest < ApplicationSystemTestCase
     fill_in "email_address", with: users(:one).email_address
     fill_in "password", with: "password"
     click_button "Sign in"
+    assert_text "Good finds. Clear thoughts."
     visit bookmarks_path
 
     within("#back-from-snooze") do
@@ -61,6 +62,7 @@ class SnoozeFlowTest < ApplicationSystemTestCase
     fill_in "email_address", with: users(:one).email_address
     fill_in "password", with: "password"
     click_button "Sign in"
+    assert_text "Good finds. Clear thoughts."
     visit bookmarks_path(filter: "unread")
     within("##{dom_id(@bookmark)}") { click_button "Archive" }
     assert_text "Bookmark archived."
