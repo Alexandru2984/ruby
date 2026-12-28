@@ -7,7 +7,7 @@ gem "propshaft"
 # Use sqlite3 as the database for Active Record
 gem "sqlite3", ">= 2.10.2"
 # Use the Puma web server [https://github.com/puma/puma]
-gem "puma", "~> 8.0", ">= 8.0.3"
+gem "puma", "~> 8.2"
 # Pin patched DNS code even when the host ships an older default library.
 gem "resolv", "~> 0.3.2"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
