@@ -17,6 +17,19 @@ module ChromeStorageResetCompatibility
 end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageResetCompatibility)
 
+# When the page replaces an element while it is being read, ChromeDriver reports an unknown error
+# instead of a stale element. Capybara looks the element up again only for the latter.
+module ReplacedNodeIsStale
+  protected
+    def catch_error?(error, errors = nil)
+      super || (error.is_a?(Selenium::WebDriver::Error::UnknownError) && error.message.include?("does not belong to the document"))
+    end
+end
+Capybara::Node::Base.prepend(ReplacedNodeIsStale)
+
+# A click on an element that is still moving can miss it.
+Capybara.disable_animation = true
+
 # The full CI runs browser tests right after the parallel unit suite; give
 # page transitions more headroom than Capybara's 2 s default on a busy host.
 Capybara.default_max_wait_time = 5
