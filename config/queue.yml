@@ -6,7 +6,8 @@ default: &default
     - queues: "*"
       threads: 3
       processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
-      polling_interval: 0.1
+      # A waiting job starts within a second. While jobs are running the worker does not wait for this.
+      polling_interval: 1
 
 development:
   <<: *default
